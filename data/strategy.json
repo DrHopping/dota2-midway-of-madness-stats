@@ -1,0 +1,310 @@
+{
+  "meta": {
+    "title": "Midway of Madness — Complete Statistical Breakdown",
+    "videoTitle": "Using 859 million game-end datapoints & 197,473 parsed player games to learn I was as wrong as you.",
+    "author": "TheWonderCow",
+    "videoUrl": "https://www.youtube.com/watch?v=VjzXnWd2TuE",
+    "event": "Dota 2 — Midway of Madness (Dark Carnival Act II: Cosmic Chaos)",
+    "patchNote": "Post-update (Dec 9 & Dec 17 patches)",
+    "stats": {
+      "gameEndDatapoints": "859M",
+      "parsedPlayerGames": "197,473",
+      "shopStagesTracked": "279,532",
+      "shopRunsTracked": "32,095",
+      "postUpdateRuns": "148,876",
+      "heroesAnalyzed": 31
+    }
+  },
+  "difficultyScaling": {
+    "summary": "Harlequin (Tier 4, where bosses gain Eldritch modifiers at 50% HP) is the last tier that fundamentally changes optimal strategy. Past Puppet King, Insanity scales linearly (not exponentially) and slowly.",
+    "normalEnemyHp": [
+      { "tier": "Clown", "bonusPct": 0, "totalPct": 100 },
+      { "tier": "Joker", "bonusPct": 9, "totalPct": 109 },
+      { "tier": "Jester", "bonusPct": 18, "totalPct": 118 },
+      { "tier": "Harlequin", "bonusPct": 27, "totalPct": 127 },
+      { "tier": "Puppet King", "bonusPct": 36, "totalPct": 136 },
+      { "tier": "Insanity 5", "bonusPct": 39, "totalPct": 139 },
+      { "tier": "Insanity 6", "bonusPct": 42, "totalPct": 142 },
+      { "tier": "Insanity 7", "bonusPct": 45, "totalPct": 145 },
+      { "tier": "Insanity 8", "bonusPct": 48, "totalPct": 148 },
+      { "tier": "Insanity 9", "bonusPct": 51, "totalPct": 151 }
+    ],
+    "enemyDamageNote": "+6% of baseline per tier (Clown → Puppet King), slowing to just +2% of baseline per Insanity tier (linear, not exponential).",
+    "bossScaling": {
+      "note": "Post Dec 17 patch, automaton bosses gain ~6% base HP per tier (down from 10%). At Insanity 32, normal Sven automaton would exceed Clown Puppet King's HP.",
+      "bosses": [
+        { "name": "Lifestealer", "act": "Act 1 Boss", "hpPerInsanity": 860, "clearRateAllHeroes": 87.0 },
+        { "name": "Pugna", "act": "Act 1 Boss", "hpPerInsanity": 1282, "clearRateAllHeroes": 84.9 },
+        { "name": "Tidehunter", "act": "Act 1 Boss", "hpPerInsanity": 1539, "clearRateAllHeroes": 88.0 },
+        { "name": "Morphling", "act": "Act 2 Boss", "hpPerInsanity": 3078, "clearRateAllHeroes": 94.8 },
+        { "name": "Sven", "act": "Act 2 Boss", "hpPerInsanity": 3410, "clearRateAllHeroes": 90.4 },
+        { "name": "Lich", "act": "Act 2 Boss", "hpPerInsanity": 3470, "clearRateAllHeroes": 86.8 }
+      ]
+    },
+    "eldritchEnemiesPerRun": [
+      { "tier": "Clown", "count": 5.9 },
+      { "tier": "Joker", "count": 7.4 },
+      { "tier": "Jester", "count": 8.8 },
+      { "tier": "Harlequin", "count": 10.2 },
+      { "tier": "Puppet King", "count": 11.7 },
+      { "tier": "Insanity 5", "count": 13.1 },
+      { "tier": "Insanity 6", "count": 14.5 },
+      { "tier": "Insanity 7", "count": 16.4 }
+    ],
+    "eldritchShopOfferPct": [
+      { "tier": "Clown", "pct": 0.0 },
+      { "tier": "Joker", "pct": 0.0 },
+      { "tier": "Jester", "pct": 27.3 },
+      { "tier": "Harlequin", "pct": 27.4 },
+      { "tier": "Puppet King", "pct": 27.5 },
+      { "tier": "Insanity 5", "pct": 27.5 },
+      { "tier": "Insanity 6", "pct": 27.3 },
+      { "tier": "Insanity 7", "pct": 27.6 },
+      { "tier": "Insanity 8+", "pct": 27.4 }
+    ],
+    "eldritchNote": "Puppet King's tooltip says '2x Eldritch enemies', which is vs Clown (5.9 → 11.7) — only +15% vs Harlequin (10.2). Shop Eldritch augment rate stays completely flat (~27.4%) from Jester through Insanity 8+."
+  },
+  "playerSkillAndRegression": {
+    "byDifficulty": [
+      { "tier": "Jester", "rawWinRate": 35.6, "avgRank": "Legend 1", "avgUpgradePoints": 19.2 },
+      { "tier": "Harlequin", "rawWinRate": 21.7, "avgRank": "Legend 3", "avgUpgradePoints": 25.0 },
+      { "tier": "Puppet King", "rawWinRate": 25.6, "avgRank": "Legend 5", "avgUpgradePoints": 34.0 },
+      { "tier": "Insanity", "rawWinRate": 20.1, "avgRank": "Ancient 1", "avgUpgradePoints": 38.2 }
+    ],
+    "regressionHighlights": [
+      { "factor": "True Difficulty Gap (Harlequin → Insanity)", "impact": "-28 percentage points", "detail": "Same players, same draft, same rank, and same blessing points win ~28 pp less often on Insanity than on Harlequin — raw win rates look similar only because Insanity players have higher MMR and far more upgrade points." },
+      { "factor": "Blessing Points", "impact": "+~25% more wins", "detail": "Dropping higher-tier blessing point totals into Harlequin lobbies wins ~1 in 4 more often. You cannot compare win rates across players with different upgrade point counts." },
+      { "factor": "Draft Strength", "impact": "+2% WR", "detail": "Sticking to stronger heroes (as higher lobbies do) raises Harlequin win rate by ~2% — meaningful, but smaller than player skill or blessings." },
+      { "factor": "Experience (×2 Games Played, Harlequin+)", "impact": "+2.9 WR pts", "detail": "Controlled for first-10-game skill across 52,520 Harlequin+ runs. Doubling experience beats adding +10 upgrade points (+1.6 WR pts) at high difficulties." }
+    ],
+    "experienceVsUpgrades": {
+      "sampleSize": "148,876 post-update runs (64,115 from 10+ game accounts; 52,520 on Harlequin+)",
+      "formula": "won ~ β₁ (points / 10) + β₂ log₂(1 + games) + β₃ win_rate_first10 + controls",
+      "harlequinPlus": {
+        "doubleGames": 2.9,
+        "tenUpgradePoints": 1.6
+      },
+      "overallSkillAdjustment": {
+        "tenPointsRaw": 3.5,
+        "tenPointsControlled": 2.0,
+        "doubleGamesRaw": 0.4,
+        "doubleGamesControlled": 2.2
+      }
+    }
+  },
+  "luckAndEldritch": {
+    "commonMistakeStat": "98.1% of players make suboptimal upgrade choices; 21% of runs max out Fortune, and Fortune 1 is the single most purchased node under 50 points.",
+    "luckMechanics": {
+      "perNode": "Fortune 1–3 each add +4 Luck (1 pt each → 12 Luck). Fortune 5–7 each add +8 Luck (2 pts each → 36 Luck max).",
+      "rarityEffect": "Each 1 Luck increases Uncommon and Rare augment rarity weights by 1% relative (stealing from Common). At 0 vs 36 Luck, Rare augments rise from 7.3% → 10.0%.",
+      "legendaryEffect": "0% — the hidden Luck stat does NOT affect Legendary augment odds at all! Fortune 1–3 and 5–7 give zero extra Legendaries.",
+      "pityCounter": "Every non-legendary augment you see raises your next Legendary chance by +0.2 percentage points until one rolls and resets. Pinning items blocks 1/3 of shop slots AND slows this counter!"
+    },
+    "fortune4Myth": {
+      "claim": "Tooltip says 'Doubles chance for Augments to be Legendary'",
+      "tracked": "279,532 shop stages across 32,095 runs",
+      "itemAugmentsF3": 3.3,
+      "itemAugmentsF4": 4.1,
+      "rawAugmentsF3": 3.0,
+      "rawAugmentsF4": 4.4
+    },
+    "legendariesPerRun": [
+      { "build": "Fortune 4 (or 5–7)", "offered": 2.18, "note": "Baseline after unlocking Fortune 4; Fortune 5–7 adds nothing" },
+      { "build": "Fortune 8", "offered": 3.15, "note": "+44% (~+1 legendary/run) via extra augment slot — costs 12 pts & loses -2.9% WR!" },
+      { "build": "Shop 8 (with Fortune 4)", "offered": 3.55, "note": "Beats Fortune 8 on legendaries AND gives +1 shop slot, 2 free rerolls & 50 starting gold" }
+    ],
+    "fortune5to8Penalty": -2.9,
+    "eldritchAugments": {
+      "luckReduction": "Each 1 Luck reduces Eldritch debuff odds by ~0.14 percentage points.",
+      "mixedAugmentImpact": "0% detectable win-rate penalty! Always buy a strong positive augment even if it carries an Eldritch downside.",
+      "fullEldritchImpact": "<1% win-rate penalty per item (most noticeable on All Stats, Strength, Spell Amp, Move Speed, Max Health, and Item Gold Cost).",
+      "fortune0vs4PerRound": { "fortune0": 0.18, "fortune4": 0.15 },
+      "fortune0vs4PerGame": { "fortune0": 1.56, "fortune4": 1.32 },
+      "shopRngManipulation": {
+        "multipliers": [
+          { "state": "Holding 2 components of recipe", "multiplier": 4.2 },
+          { "state": "Holding 1 component of recipe", "multiplier": 2.9 },
+          { "state": "Holding 0 components (baseline)", "multiplier": 1.0 },
+          { "state": "Unrelated / excluded", "multiplier": 0.5 }
+        ],
+        "cleanComponentOddsByShop": [
+          { "shops": 1, "pct": 6 },
+          { "shops": 2, "pct": 39 },
+          { "shops": 3, "pct": 54 },
+          { "shops": 4, "pct": 63 },
+          { "shops": 5, "pct": 68 },
+          { "shops": 6, "pct": 71 }
+        ],
+        "tip": "If a recipe rolls a full Eldritch augment, buy only its clean components. Holding components boosts that recipe's appearance rate 2.9×–4.2×, giving a 54% chance to re-see the remaining component clean within 3 shops/rerolls."
+      }
+    }
+  },
+  "blessingTree": {
+    "universalNote": "This optimal priority holds across ALL Harlequin+ difficulties (Harlequin, Puppet King, Insanity) and ALL 31 heroes — it does not depend on your hero or team comp. Points can be freely reset before every match.",
+    "avoidWarning": "Never buy Survival 1–4 (or 4–8), Fortune 5–8 (-2.9% WR, costs 12 pts), Shop 5–8, or Power 8. Finish chains to node 4 rather than spreading filler across tier-1 nodes (spreading filler badly costs ~5.6 win-rate points!).",
+    "winRateCurve": [
+      { "points": 0, "gain": 0.0, "milestone": "Start" },
+      { "points": 3, "gain": 1.2, "milestone": "Power 1–3" },
+      { "points": 9, "gain": 2.5, "milestone": "+ Shop 1–4" },
+      { "points": 18, "gain": 3.9, "milestone": "+ Power 4–7" },
+      { "points": 20, "gain": 4.3, "milestone": "+ Resources 1–2" },
+      { "points": 26, "gain": 4.6, "milestone": "+ Fortune 1–4" },
+      { "points": 32, "gain": 4.8, "milestone": "+ Spells 1–4" },
+      { "points": 46, "gain": 5.0, "milestone": "+ Attack 1–7 & Discounts 1–2" },
+      { "points": 50, "gain": 5.0, "milestone": "+ Attack 1–8 (Lifesteal)" }
+    ],
+    "prioritySteps": [
+      { "step": 1, "label": "Power 1–3", "cost": 3, "cumulative": 3, "wrGain": "+1.2%", "track": "Power", "nodes": [1,2,3], "why": "Raw primary & all attributes — immediate early-game tempo." },
+      { "step": 2, "label": "Shop 1–4", "cost": 6, "cumulative": 9, "wrGain": "+2.5%", "track": "Shop", "nodes": [1,2,3,4], "why": "Only take once you can afford all 6 pts to reach node 4 (Extra Limited Offer) — doubles souvenir purchasing opportunities & boosts early shards/scepters." },
+      { "step": 3, "label": "Power 4–7", "cost": 9, "cumulative": 18, "wrGain": "+3.9%", "track": "Power", "nodes": [4,5,6,7], "why": "Adds +6 primary attribute, +3 other attributes, and an upgraded starting augment — huge power spike." },
+      { "step": 4, "label": "Resources 1–2", "cost": 2, "cumulative": 20, "wrGain": "+4.3%", "track": "Resources", "nodes": [1,2], "why": "Cheap +Vitality and +Energy for early survivability and mana comfort." },
+      { "step": 5, "label": "Fortune 1–4", "cost": 6, "cumulative": 26, "wrGain": "+4.6%", "track": "Fortune", "nodes": [1,2,3,4], "why": "Unlocks Legendary Augments node (3.3% → 4.1% item legendaries). STOP at node 4!" },
+      { "step": 6, "label": "Spells 1–4", "cost": 6, "cumulative": 32, "wrGain": "+4.8%", "track": "Spells", "nodes": [1,2,3,4], "why": "Cast Range, Spell Amp, and Cooldown Reduction at node 4." },
+      { "step": 7, "label": "Attack 1–7 (+8 Lifesteal)", "cost": 18, "cumulative": 50, "wrGain": "+5.0%", "track": "Attack", "nodes": [1,2,3,4,5,6,7,8], "why": "After 32 pts, gains are marginal. Push Attack 1–8 for Attack Damage, Attack Speed, Attack Range, and early Lifesteal sustain (or Attack 1–7 + Discounts 1–2 at 46 pts)." }
+    ],
+    "tracks": [
+      {
+        "name": "Power",
+        "nodes": [
+          { "tier": 1, "name": "Attributes", "cost": 1, "bad": false },
+          { "tier": 2, "name": "Attributes", "cost": 1, "bad": false },
+          { "tier": 3, "name": "All Attributes", "cost": 1, "bad": false },
+          { "tier": 4, "name": "Starting Augment", "cost": 3, "bad": false },
+          { "tier": 5, "name": "Attributes", "cost": 2, "bad": false },
+          { "tier": 6, "name": "Starting Augment Upgrade", "cost": 2, "bad": false },
+          { "tier": 7, "name": "All Attributes", "cost": 2, "bad": false },
+          { "tier": 8, "name": "Starting Augment Upgrade", "cost": 6, "bad": true }
+        ]
+      },
+      {
+        "name": "Resources",
+        "nodes": [
+          { "tier": 1, "name": "Vitality", "cost": 1, "bad": false },
+          { "tier": 2, "name": "Energy", "cost": 1, "bad": false },
+          { "tier": 3, "name": "Potent Potions", "cost": 1, "bad": false },
+          { "tier": 4, "name": "Extra Life", "cost": 3, "bad": false },
+          { "tier": 5, "name": "Potent Potions", "cost": 2, "bad": false },
+          { "tier": 6, "name": "Energy", "cost": 2, "bad": false },
+          { "tier": 7, "name": "Vitality", "cost": 2, "bad": false },
+          { "tier": 8, "name": "Extra Max Life", "cost": 6, "bad": false }
+        ]
+      },
+      {
+        "name": "Attack",
+        "nodes": [
+          { "tier": 1, "name": "Attack Damage", "cost": 1, "bad": false },
+          { "tier": 2, "name": "Attack Speed", "cost": 1, "bad": false },
+          { "tier": 3, "name": "Attack Damage", "cost": 1, "bad": false },
+          { "tier": 4, "name": "Attack Range", "cost": 3, "bad": false },
+          { "tier": 5, "name": "Attack Speed", "cost": 2, "bad": false },
+          { "tier": 6, "name": "Attack Damage", "cost": 2, "bad": false },
+          { "tier": 7, "name": "Greater Attack Speed", "cost": 2, "bad": false },
+          { "tier": 8, "name": "Lifesteal", "cost": 6, "bad": false }
+        ]
+      },
+      {
+        "name": "Spells",
+        "nodes": [
+          { "tier": 1, "name": "Cast Range", "cost": 1, "bad": false },
+          { "tier": 2, "name": "Spell Amplification", "cost": 1, "bad": false },
+          { "tier": 3, "name": "Cast Range", "cost": 1, "bad": false },
+          { "tier": 4, "name": "Cooldown Reduction", "cost": 3, "bad": false },
+          { "tier": 5, "name": "Spell Amplification", "cost": 2, "bad": false },
+          { "tier": 6, "name": "Area of Effect", "cost": 4, "bad": false },
+          { "tier": 7, "name": "Spell Amplification", "cost": 2, "bad": false },
+          { "tier": 8, "name": "Spell Lifesteal", "cost": 6, "bad": false }
+        ]
+      },
+      {
+        "name": "Survival",
+        "nodes": [
+          { "tier": 1, "name": "Magic Resistance", "cost": 1, "bad": true },
+          { "tier": 2, "name": "Swiftness", "cost": 1, "bad": true },
+          { "tier": 3, "name": "Armor", "cost": 1, "bad": true },
+          { "tier": 4, "name": "Evasion", "cost": 3, "bad": true },
+          { "tier": 5, "name": "Swiftness", "cost": 2, "bad": true },
+          { "tier": 6, "name": "Magic Resistance", "cost": 2, "bad": true },
+          { "tier": 7, "name": "Swiftness", "cost": 2, "bad": true },
+          { "tier": 8, "name": "Greater Swiftness", "cost": 6, "bad": true }
+        ]
+      },
+      {
+        "name": "Shop",
+        "nodes": [
+          { "tier": 1, "name": "Starting Gold", "cost": 1, "bad": false },
+          { "tier": 2, "name": "Cheaper Rerolls", "cost": 1, "bad": false },
+          { "tier": 3, "name": "Starting Gold", "cost": 1, "bad": false },
+          { "tier": 4, "name": "Extra Limited Offer", "cost": 3, "bad": false },
+          { "tier": 5, "name": "Free Reroll", "cost": 2, "bad": true },
+          { "tier": 6, "name": "Starting Gold", "cost": 2, "bad": true },
+          { "tier": 7, "name": "Free Reroll", "cost": 2, "bad": true },
+          { "tier": 8, "name": "Extra Shop Slot", "cost": 6, "bad": true }
+        ]
+      },
+      {
+        "name": "Discounts",
+        "nodes": [
+          { "tier": 1, "name": "Bigger Discounts", "cost": 1, "bad": false },
+          { "tier": 2, "name": "Cheaper Augments", "cost": 1, "bad": false },
+          { "tier": 3, "name": "Bigger Discounts", "cost": 1, "bad": false },
+          { "tier": 4, "name": "Cheaper Lives", "cost": 3, "bad": false },
+          { "tier": 5, "name": "Cheaper Augments", "cost": 2, "bad": false },
+          { "tier": 6, "name": "Bigger Discounts", "cost": 2, "bad": false },
+          { "tier": 7, "name": "Cheaper Augments", "cost": 2, "bad": false },
+          { "tier": 8, "name": "More Discounts", "cost": 6, "bad": false }
+        ]
+      },
+      {
+        "name": "Fortune",
+        "nodes": [
+          { "tier": 1, "name": "Lucky Charm (+4 Luck)", "cost": 1, "bad": false },
+          { "tier": 2, "name": "Lucky Charm (+4 Luck)", "cost": 1, "bad": false },
+          { "tier": 3, "name": "Lucky Charm (+4 Luck)", "cost": 1, "bad": false },
+          { "tier": 4, "name": "Legendary Augments", "cost": 3, "bad": false },
+          { "tier": 5, "name": "Lucky Charm (+8 Luck)", "cost": 2, "bad": true },
+          { "tier": 6, "name": "Lucky Charm (+8 Luck)", "cost": 2, "bad": true },
+          { "tier": 7, "name": "Lucky Charm (+8 Luck)", "cost": 2, "bad": true },
+          { "tier": 8, "name": "Extra Augments", "cost": 6, "bad": true }
+        ]
+      }
+    ]
+  },
+  "rerolls": {
+    "oldBasePrice": 75,
+    "newBasePrices": [
+      { "act": "Stage 1 (Rounds 1–3)", "price": 50 },
+      { "act": "Stage 2 (Rounds 5–8)", "price": 125 },
+      { "act": "Stage 3 (Rounds 10–13)", "price": 200 }
+    ],
+    "rules": [
+      "Avoid rerolling in general — especially in Stage 1, where gold is scarce and replacing 1 lost life costs 500g+ on higher tiers.",
+      "Every early reroll permanently drives up the escalating price of later rerolls by the same increment.",
+      "If you do reroll, fish in the 3rd round of each stage (just before the boss), especially Stage 3 where item tiers and Legendary odds peak.",
+      "Avoid pinning items unless heavily discounted or holding a must-have high-rarity augment — pinning blocks 1/3 of shop slots and slows your Legendary pity counter."
+    ]
+  },
+  "deathValue": {
+    "summary": "All objectives except the final boss are optional. In Harlequin/Puppet King, losing a single life can be worth it for major objectives — in Insanity, almost nothing is worth dying for.",
+    "objectives": [
+      { "name": "Stage 2 Boss Kill", "harlequinPK": 2.43, "insanity": 1.17, "verdictHPK": "Worth up to 2 team deaths", "verdictInsanity": "Worth 1 team death" },
+      { "name": "Stage 1 Boss Kill", "harlequinPK": 1.62, "insanity": 0.83, "verdictHPK": "Worth 1 team death", "verdictInsanity": "Net loss — don't die for it" },
+      { "name": "2★ → 3★ Level Clear", "harlequinPK": 1.45, "insanity": 1.30, "verdictHPK": "Worth 1 team death", "verdictInsanity": "Worth 1 team death" },
+      { "name": "Kill 1 Eldritch Enemy", "harlequinPK": 1.40, "insanity": 1.10, "verdictHPK": "Worth 1 team death", "verdictInsanity": "Break-even (1.1)" },
+      { "name": "Average NPC Mission", "harlequinPK": 1.10, "insanity": 0.92, "verdictHPK": "Break-even for 1 death", "verdictInsanity": "Net loss" },
+      { "name": "1★ → 2★ Level Clear", "harlequinPK": 0.14, "insanity": 0.03, "verdictHPK": "NEVER worth a death — kite & escape", "verdictInsanity": "NEVER worth a death — kite & escape" }
+    ]
+  },
+  "spareLivesAndEncore": {
+    "boss1And2Rule": "Entering Stage 1 or Stage 2 Boss with 3+ spare lives across the team gives an 85%+ survival rate. Whoever has the spare lives should run and survive if teammates go down.",
+    "encoreRule": "Entering the Encore (Phase 2 of the Puppet King) with fewer than 5 spare lives across the team results in a 90%+ loss rate! Play Phase 1 conservatively to save lives for Encore's multi-directional saws.",
+    "survivalBySpareLives": [
+      { "lives": 0, "boss1": 20, "boss2": 40, "encore": 0 },
+      { "lives": 1, "boss1": 47, "boss2": 59, "encore": 0 },
+      { "lives": 2, "boss1": 71, "boss2": 75, "encore": 1 },
+      { "lives": 3, "boss1": 87, "boss2": 85, "encore": 4 },
+      { "lives": 4, "boss1": 95, "boss2": 94, "encore": 10 },
+      { "lives": 5, "boss1": 98, "boss2": 96, "encore": 21 },
+      { "lives": 6, "boss1": 99, "boss2": 99, "encore": 37 }
+    ]
+  }
+}
