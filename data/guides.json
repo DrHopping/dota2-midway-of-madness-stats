@@ -1,0 +1,243 @@
+{
+  "bossGuide": {
+    "title": "Cogliacci (Puppet King) & The Encore Survival Guide",
+    "subtitle": "Compiled from high-difficulty Insanity clears, Reddit r/DotA2 discussions, and community PvE guides",
+    "mechanics": [
+      {
+        "title": "Wheel of Wonder (1,500–2,000+ Pure Damage)",
+        "severity": "critical",
+        "detail": "Cogliacci's signature wipe mechanic deals massive Pure damage per wheel. BKB does NOT block it. Every player needs a dedicated 'Wheel Button' escape or iframe item before the finale: Wind Waker / Eul's, Trickster Cloak, Arcanist's Armor, Wand of the Brine, Blink Dagger, or Force Staff."
+      },
+      {
+        "title": "Bottom-Edge Arena Positioning",
+        "severity": "tip",
+        "detail": "In Phase 2 (The Encore), leaning toward the bottom edge of the arena paired with Wind Waker or mobility lets you micro-dodge overlapping multi-directional saws much more reliably than standing mid-arena."
+      },
+      {
+        "title": "Break Rescue Boxes Immediately",
+        "severity": "critical",
+        "detail": "Cogliacci traps teammates inside Rescue Boxes whose HP scales heavily with difficulty tier. Have DPS swap focus instantly to shatter cages before a trapped ally cascades into a team wipe."
+      },
+      {
+        "title": "Save Cooldowns & 5+ Lives for The Encore",
+        "severity": "tip",
+        "detail": "Do not burn long cooldowns or bleed lives on Phase 1. Keep gold buffer for life refreshes and aim to enter Phase 2 (Encore) with at least 5 spare lives across the team (<5 lives = 90%+ loss rate)."
+      },
+      {
+        "title": "Armor vs Magic Resistance Profile",
+        "severity": "info",
+        "detail": "Cogliacci has a huge HP pool and high physical armor, with lower base magic resistance than physical — hybrid/magic shredders and minus-armor physical carries (Desolator / Watcher's Gaze) shine when escorted safely to the finale."
+      }
+    ]
+  },
+  "runPlaybook": [
+    {
+      "phase": "Backstage & Early Economy",
+      "title": "Loot Every Backstage Item Chest",
+      "detail": "Between rounds, sweep the backstage area for every ground item chest before stepping into the next fight. Free early components accelerate core items and Antiques by multiple rounds."
+    },
+    {
+      "phase": "Stage 2–3 Transition",
+      "title": "Keep 5,400–6,000g+ Going Into Late Shops",
+      "detail": "Entering Stage 2/3 broke prevents you from affording top-tier Golden Antiques (Trickster Cloak, Spell Prism, Timeless Relic) when they roll."
+    },
+    {
+      "phase": "Shop Manipulation",
+      "title": "Force Builds With Cheap Components",
+      "detail": "Buying base pieces (Javelin, Kaya, Armlet, Buckler, Quickening Charm) biases the shop 2.9×–4.2× toward completing that exact item or Antique without burning gold on blind early rerolls."
+    },
+    {
+      "phase": "Build Cohesion",
+      "title": "Commit to One Scaling Axis",
+      "detail": "Avoid spreading souvenirs randomly. Lock into one compounding axis early — spell CDR spam, right-click procs/range, or tank-sustain — and chase souvenirs + augments that multiply it."
+    }
+  ],
+  "antiquesGuide": {
+    "summary": "26 total Antiques exist across the event (22 unique crafts required for the achievement). Each hero only rolls ~12–17 Antiques — universal picks like Vambrace, Apex, and Spell Prism appear on everyone, while specialized Antiques require rotating 2–3 heroes (e.g. Hoodwink + Legion Commander or Lina + Spirit Breaker).",
+    "recipes": [
+      { "name": "Spell Prism", "role": "Caster / Universal", "recipe": "Quickening Charm + Ultimate Orb + Recipe", "effect": "-20% spell & item cooldown reduction (stacks with Octarine Core). S-tier on almost every caster." },
+      { "name": "Timeless Relic", "role": "Caster", "recipe": "Fairy's Trinket + Mystic Staff + Recipe", "effect": "Large spell amplification and debuff duration boost for magic/DoT carries." },
+      { "name": "Devil's Will", "role": "Caster / Burst", "recipe": "Dagon Lv. 5 + Recipe", "effect": "900 magic damage nuke that scales further from captain kills." },
+      { "name": "Book of the Dead", "role": "Caster / Summon", "recipe": "Necronomicon Lv. 3 + Recipe", "effect": "Summons 2 warriors and 2 archers for 65s for wave clear & boss chip." },
+      { "name": "Telescope", "role": "Caster / Support", "recipe": "Keen Optic + Aether Lens + Ultimate Orb", "effect": "Extended cast & attack range aura for backline positioning." },
+      { "name": "Ballista", "role": "Physical Carry", "recipe": "Enchanted Quiver + Dragon Lance + 1,800g Recipe", "effect": "Massive attack range and knockback — premier Antique for Sniper, Gyrocopter, and ranged carries." },
+      { "name": "Vindicator's Axe", "role": "Physical Carry", "recipe": "Mask of Madness + Demon Edge + Yasha + Recipe", "effect": "High-tier attack speed & damage scaling tool for right-click boss shredders." },
+      { "name": "Trident", "role": "Hybrid Carry", "recipe": "Kaya + Sange + Yasha + 1,000g Recipe", "effect": "Massive all-around stats, spell amp, status resistance, and attack speed." },
+      { "name": "Vermillion Robe", "role": "Tank / Frontline", "recipe": "Radiance + Crimson Guard + 1,000g Recipe", "effect": "~9,425g total: +300 HP, regen, armor, attack damage, 25% evasion, and heavy damage block." },
+      { "name": "Arcanist's Armor", "role": "Tank / Frontline", "recipe": "Consecrated Wraps + Pipe of Insight + Buckler + Recipe", "effect": "Premier defensive frontline item — excels on Timbersaw, Dark Seer, and offlaners against Encore damage." }
+    ]
+  },
+  "teamComps": [
+    {
+      "name": "High-Insanity Standard Meta",
+      "heroes": ["Legion Commander", "Largo", "Timbersaw", "Sniper"],
+      "why": "Combines the #1 win-rate frontline duelist (LC), strongest rhythm healer/buffer (Largo), immortal pure-damage wave tank (Timbersaw), and safe long-range Cogliacci boss shredder (Sniper)."
+    },
+    {
+      "name": "AoE Screen-Clear & Control",
+      "heroes": ["Kunkka", "Dark Seer", "Lina", "Marci"],
+      "why": "Torrent Storm Kunkka + Ion Shell Dark Seer erase dense carnival waves effortlessly while Lina and Marci burst down bosses and Rescue Boxes."
+    },
+    {
+      "name": "Double Sustain Carry Escort",
+      "heroes": ["Legion Commander", "Oracle", "Gyrocopter", "Windranger"],
+      "why": "Oracle + LC protect Gyrocopter (screen-wide Flak wave clear) and Windranger (high-velocity single-target Focus Fire DPS) into a clean 5+ life Encore."
+    }
+  ],
+  "heroGuides": {
+    "legion-commander": {
+      "role": "Frontline Tank & Boss Duelist",
+      "buildName": "Duel Scaling Sustain Frontliner",
+      "coreItems": ["Satanic", "Assault Cuirass", "Wind Waker / Blink", "Armor & Lifesteal"],
+      "keySouvenirs": ["Veil of Avernus", "Chaotic Sacrifice"],
+      "tips": [
+        "Highest overall win rate (40%) and the #1 best ally across almost the entire roster — she escorts fragile carries safely through Stage 1–3.",
+        "Prioritize Press The Attack radius/cooldown and Duel scaling augments to sustain frontline swarms while shredding single-target bosses.",
+        "Pairs especially well with healing/buffer supports like Largo or Oracle so you can face-tank waves without losing lives."
+      ]
+    },
+    "marci": {
+      "role": "High-Mobility Bruiser & Burst",
+      "buildName": "Unleash Flurry & Cleave Brawler",
+      "coreItems": ["Satanic", "Abyssal / Basher", "Damage & Mobility", "Wheel Escape Item"],
+      "keySouvenirs": ["Phoenix Ash", "Snowball from Cobalt"],
+      "tips": [
+        "Second highest win rate overall (37%). Excels at diving priority targets, breaking Rescue Boxes rapidly, and outputting huge single-target flurry DPS.",
+        "Look for splash/cleave or multi-hit augments so dense carnival swarms don't slow down your wave clear.",
+        "Keep Rebound available during Cogliacci's Wheel of Wonder to jump out of overlapping pure-damage saws."
+      ]
+    },
+    "timbersaw": {
+      "role": "Immortal Pure-Damage Tank",
+      "buildName": "Gorgon Shell Infinite-Mana Chakram ('Exodia')",
+      "coreItems": ["Arcanist's Armor", "Kaya and Sange", "Shiva's Guard", "Force Boots"],
+      "keySouvenirs": ["Stormcrafter's Armor", "Gorgon's Gem / Gorgon Shell"],
+      "tips": [
+        "Community favorite high-difficulty combo: pair Medusa-style mana shield / spell-to-mana conversion (Gorgon Shell / Gorgon's Gem) with maxed Chakram CDR & damage augments to convert incoming damage and spell spam into near-immortality.",
+        "Reactive Armor shrugs off physical creep swarms while Pure-damage Chakrams bypass high-armor elites and bosses.",
+        "Build Arcanist's Armor + Shiva's Guard to anchor the arena while teammates burn down Cogliacci."
+      ]
+    },
+    "largo": {
+      "role": "Team Healer & Rhythm Buffer",
+      "buildName": "Stomping Metronome Aghanim Healer",
+      "coreItems": ["Aghanim's Scepter", "Guardian Greaves", "Kaya and Sange", "Spell Prism"],
+      "keySouvenirs": ["Ball of Light", "Stomping Metronome"],
+      "tips": [
+        "Widely regarded as the #1 support in high-difficulty Divine/Immortal lobbies thanks to rhythm healing, team buffs, and Frogstomp damage.",
+        "Rush Aghanim's Scepter (core in the vast majority of high-tier wins) alongside Guardian Greaves and Kaya & Sange.",
+        "Chase Stomping Metronome and CDR/rhythm augments to keep your frontline virtually unkillable through Insanity waves."
+      ]
+    },
+    "oracle": {
+      "role": "Save Support & Magic Amplifier",
+      "buildName": "Multi-Target Flames & False Promise Anchor",
+      "coreItems": ["Guardian Greaves", "Shiva's Guard", "Aghanim's Scepter", "Spell Prism"],
+      "keySouvenirs": ["Gorgon's Gem", "Chaotic Sacrifice"],
+      "tips": [
+        "35% overall win rate — saves teammates from lethal bursts and keeps team spare lives intact heading into The Encore.",
+        "Prioritize augments that expand False Promise duration or let Purifying Flames hit multiple targets for huge dual heal/nuke throughput.",
+        "Coordinate False Promise on your main carry during chaotic Wheel of Wonder overlaps."
+      ]
+    },
+    "dark-seer": {
+      "role": "AoE Swarm Melter & Aura Tank",
+      "buildName": "Multi-Shell Ion Farmer & Replica Wall",
+      "coreItems": ["Guardian Greaves", "Pipe of Insight", "Shiva's Guard", "Arcanist's Armor"],
+      "keySouvenirs": ["Chaotic Sacrifice", "Damathryx' Belt"],
+      "tips": [
+        "Top-tier early-to-mid wave clear (35% WR). Stack Ion Shell damage and multi-shell augments to melt dense swarms while kiting safely.",
+        "Wall of Replica augments that multiply illusions turn elite enemies' scaled Insanity stats right back against them.",
+        "Act as the team's aura carrier (Greaves, Pipe, Shiva's) so carries can invest purely in DPS."
+      ]
+    },
+    "windranger": {
+      "role": "Mobile Hybrid / Single-Target DPS",
+      "buildName": "Focus Fire Proc & Multi-Target Shackle",
+      "coreItems": ["Gleipnir / Maelstrom", "Ballista", "Daedalus", "Wind Waker"],
+      "keySouvenirs": ["Stormcrafter's Armor", "Ball of Light"],
+      "tips": [
+        "35% overall win rate — Focus Fire melts Cogliacci while Windrun provides built-in mobility for dodging arena hazards.",
+        "Pair attack-modifier procs (Maelstrom/Gleipnir) with augments adding extra Shackleshot or Focus Fire targets for wave clear.",
+        "Note that Windrun evasion does NOT dodge Cogliacci's Pure-damage Wheel of Wonder — still pack a Wind Waker or Blink."
+      ]
+    },
+    "lina": {
+      "role": "Spell-Burst & Attack Speed Hybrid",
+      "buildName": "Fiery Soul Spell-Amp Nuke",
+      "coreItems": ["Kaya and Sange", "Gleipnir", "Spell Prism", "Refresher Orb"],
+      "keySouvenirs": ["Chaotic Sacrifice", "Phoenix Ash"],
+      "tips": [
+        "34% win rate with 1.1M+ games — combines Fiery Soul movement/attack speed with massive Laguna Blade and Light Strike Array burst.",
+        "Stack Spell Amplification, Mana Regen, and CDR (Spell Prism / Octarine) to melt elites and rapidly break Rescue Boxes.",
+        "Look for Light Strike Array multi-ring or Laguna Blade cooldown augments."
+      ]
+    },
+    "hoodwink": {
+      "role": "Evasive AoE Ricochet Carry",
+      "buildName": "Acorn Bounce & Scurry Kiter",
+      "coreItems": ["Gleipnir", "Daedalus / Desolator", "Mage Slayer", "Ballista"],
+      "keySouvenirs": ["Phoenix Ash", "Conifer Caltrops"],
+      "tips": [
+        "34% win rate — thrives on maxing Acorn Shot bounce/radius and Bushwhack augments to flood the arena with damage while staying mobile.",
+        "Stack CDR augments so Scurry stays up constantly for evasive kiting through Stage 3 and Encore.",
+        "Great hero to pair with Legion Commander when hunting the 22-Antique achievement pool."
+      ]
+    },
+    "gyrocopter": {
+      "role": "Screen-Wide Physical Wave Clearer",
+      "buildName": "Max Flak Cannon Multi-Shot",
+      "coreItems": ["Daedalus", "Butterfly", "Satanic", "Ballista / Hydra's Breath"],
+      "keySouvenirs": ["Chaotic Sacrifice", "Wingman's Badge"],
+      "tips": [
+        "Max Flak Cannon first, followed by Rocket Barrage (32.8% best skill-build WR across 189k+ runs) to clear regular waves effortlessly and accelerate team gold.",
+        "Go all-in on physical damage, attack range, and multi-shot/cleave Antiques so you clear entire rooms cleanly.",
+        "Keep a defensive mobility or iframe item for Puppet King Encore since Gyro lacks built-in blink."
+      ]
+    },
+    "kunkka": {
+      "role": "AoE Control & Room Sweeper",
+      "buildName": "2.3s Cooldown 'Torrent Storm' Ghost Ship",
+      "coreItems": ["Aghanim's Scepter", "Spell Prism", "Octarine Core", "Shiva's Guard"],
+      "keySouvenirs": ["Axe", "Torrent-on-Ghost Ship"],
+      "tips": [
+        "Signature Reddit broken combo: grab the Torrent-on-Ghost Ship upgrade, rush Aghanim's Scepter, and aggressively stack +Ghost Ship Level augments.",
+        "Pushing Ghost Ship to high levels (e.g. Level 8) drops cooldown toward ~2.3 seconds — spamming ships blankets the entire arena in Torrents and locks down waves.",
+        "Stack Torrent damage & duration augments alongside CDR to turn Stage 2–3 rooms trivial."
+      ]
+    },
+    "sniper": {
+      "role": "Long-Range Anti-Boss Carry",
+      "buildName": "Watcher's Gaze & Ballista Machine Gun",
+      "coreItems": ["Slippers of the Abyss", "Desolator → Watcher's Gaze", "Ballista", "Butterfly", "Daedalus", "Mjollnir"],
+      "keySouvenirs": ["Zaru'Kina Cape", "Training Scope"],
+      "tips": [
+        "Most played hero in the mode (1.8M+ games) — premier single-target Cogliacci boss shredder when protected by a frontline.",
+        "Start/prioritize mobility (Slippers of the Abyss / Force Staff / Wind Waker) to compensate for Take Aim's self-slow during Wheel of Wonder.",
+        "Upgrade Desolator into Watcher's Gaze and stack Ballista + Daedalus + Butterfly to tear through Puppet King's high armor."
+      ]
+    },
+    "venomancer": {
+      "role": "AoE Crowd Control & Poison DPS",
+      "buildName": "Plague Ward & Poison Nova DoT Kiter",
+      "coreItems": ["Timeless Relic", "Kaya and Sange", "Shiva's Guard", "Wind Waker"],
+      "keySouvenirs": ["Frogling Bell", "Chaotic Sacrifice"],
+      "tips": [
+        "Excels at safely ticking down massive creep hordes and boss HP bars while staying out of melee danger.",
+        "Timeless Relic amplifies both poison damage and debuff duration — pair with Plague Ward and Gale augments for effortless kiting.",
+        "Great for clutching boss kills if teammates drop, since your wards and DoTs keep dealing damage while you run."
+      ]
+    },
+    "troll-warlord": {
+      "role": "Single-Target Hyper-Carry",
+      "buildName": "Fervor Max-Stacks & Battle Trance Boss Melt",
+      "coreItems": ["Vindicator's Axe", "Satanic", "Butterfly", "Daedalus"],
+      "keySouvenirs": ["Fishing Pole", "Yurnero's Katana + Jaw of the Vile"],
+      "tips": [
+        "Over 1.1M games played — scales explosively on Fervor max stacks and Berserker's Rage level augments.",
+        "Yurnero's Katana + Jaw of the Vile (61% overall / 50% Harlequin+) or Nothl Spear + Jaw of the Vile (59% Harlequin+) are premier endgame pairs.",
+        "Be careful popping Battle Trance right before Wheel of Wonder — forced targeting can walk you into pure-damage saws if timed poorly."
+      ]
+    }
+  }
+}

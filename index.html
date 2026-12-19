@@ -65,6 +65,10 @@
           <svg class="w-3.5 h-3.5 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
           <span>Difficulty &amp; Strategy</span>
         </button>
+        <button class="nav-item" data-tab="guides">
+          <svg class="w-3.5 h-3.5 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          <span>Guides &amp; Meta Builds</span>
+        </button>
       </nav>
 
       <!-- Heroes list header -->
@@ -128,6 +132,7 @@
             <div class="flex flex-wrap items-center gap-2 mb-6">
               <button class="btn-solid" data-goto="blessings">Open Blessing Planner</button>
               <button class="btn-outline" data-goto="heroes">Browse All 31 Heroes</button>
+              <button class="btn-outline" data-goto="guides">Guides &amp; Meta Builds</button>
               <button class="btn-outline" data-goto="strategy">Strategy &amp; Mechanics</button>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[var(--border)] border border-[var(--border)] rounded-lg overflow-hidden" id="overviewKpis"></div>
@@ -311,6 +316,22 @@
             </div>
           </div>
           <div id="strategyContent" class="space-y-8"></div>
+        </section>
+
+        <!-- TAB 6: GUIDES & META BUILDS -->
+        <section id="tab-guides" class="tab-panel">
+          <div class="pb-5 border-b border-[var(--border)] mb-5">
+            <h1 class="text-[18px] font-semibold tracking-tight mb-1">Guides, Boss Tactics &amp; Meta Builds</h1>
+            <p class="text-[12.5px] text-[var(--fg-dim)] mb-3.5">Community strategies, Cogliacci Encore mechanics, Antique crafting recipes, team comps, and top hero builds</p>
+            <div class="flex flex-wrap gap-1.5">
+              <a href="#g-boss" class="jump-link">Boss &amp; Encore</a>
+              <a href="#g-playbook" class="jump-link">Run Playbook</a>
+              <a href="#g-antiques" class="jump-link">Antiques Recipes</a>
+              <a href="#g-comps" class="jump-link">Team Comps</a>
+              <a href="#g-builds" class="jump-link">Top Hero Builds</a>
+            </div>
+          </div>
+          <div id="guidesContent" class="space-y-8"></div>
         </section>
       </main>
     </div>
