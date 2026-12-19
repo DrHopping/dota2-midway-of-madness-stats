@@ -13,12 +13,13 @@
 
   const state = {
     activeTab: "overview",
+    sidebarSort: "wr-desc",
     heroViewMode: "cards",
     heroFilter: "",
     heroSort: "wr-desc",
     selectedHeroSlug: null,
     heroSubtab: "overview",
-    heroSlideIdx: 1, // default to Slide 2 (items/antiques/skills) or 0
+    heroSlideIdx: 1,
     npcFilter: "all",
     showHarlequinRow: true,
     explorerMode: "souvenirs",
@@ -46,45 +47,179 @@
     return parseFloat(s) || 0;
   };
 
-  const wrClass = (wr) => (wr >= 35 ? "wr-high" : wr >= 30 ? "wr-mid" : "wr-low");
+  const wrCls = (wr) => (wr >= 35 ? "txt-pos font-medium" : wr >= 30 ? "text-[var(--fg)] font-medium" : "txt-neg font-medium");
   const deltaHtml = (val) => {
-    if (val === null || val === undefined || Number.isNaN(Number(val))) return `<span class="neutral">—</span>`;
+    if (val === null || val === undefined || Number.isNaN(Number(val))) return `<span class="text-[var(--fg-dim)]">—</span>`;
     const n = Number(val);
     const sign = n > 0 ? "+" : "";
-    const cls = n > 0 ? "pos" : n < 0 ? "neg" : "neutral";
-    return `<span class="${cls} mono">${sign}${n.toFixed(1)}</span>`;
+    const cls = n > 0 ? "txt-pos" : n < 0 ? "txt-neg" : "text-[var(--fg-dim)]";
+    return `<span class="${cls} font-mono">${sign}${n.toFixed(1)}</span>`;
   };
-  const pctHtml = (val) => (val === null || val === undefined ? `<span class="neutral">—</span>` : `<span class="${wrClass(val)} mono">${val}%</span>`);
+  const pctHtml = (val) =>
+    val === null || val === undefined
+      ? `<span class="text-[var(--fg-dim)]">—</span>`
+      : `<span class="${wrCls(val)} font-mono">${val}%</span>`;
 
-  const verdictBadge = (verdict, delta) => {
-    const cls =
-      verdict === "Take"
-        ? "badge-green"
-        : verdict === "Skip"
-        ? "badge-red"
-        : verdict === "Even"
-        ? "badge-cyan"
-        : "badge-muted";
+  const verdictTag = (verdict, delta) => {
+    const cls = verdict === "Take" ? "tag-pos" : verdict === "Skip" ? "tag-neg" : "tag-muted";
     const d = delta ? ` ${delta}` : "";
-    return `<span class="badge ${cls}">${esc(verdict)}${esc(d)}</span>`;
+    return `<span class="${cls}">${esc(verdict)}${esc(d)}</span>`;
   };
 
-  // ==================== NAVIGATION ====================
+  // ==================== THEME TOGGLE ====================
+  const htmlEl = document.documentElement;
+  function syncThemeIcons() {
+    const isDark = htmlEl.classList.contains("dark");
+    document.getElementById("themeIconSun").classList.toggle("hidden", !isDark);
+    document.getElementById("themeIconMoon").classList.toggle("hidden", isDark);
+  }
+  const savedTheme = localStorage.getItem("midway-theme");
+  if (savedTheme === "light") htmlEl.classList.remove("dark");
+  syncThemeIcons();
+
+  document.getElementById("themeToggleBtn").addEventListener("click", () => {
+    htmlEl.classList.toggle("dark");
+    localStorage.setItem("midway-theme", htmlEl.classList.contains("dark") ? "dark" : "light");
+    syncThemeIcons();
+    // Re-render SVG charts to pick up current theme colors
+    renderBlessings();
+    renderStrategy();
+    if (state.selectedHeroSlug) renderHeroDetail(heroBySlug[state.selectedHeroSlug]);
+  });
+
+  // ==================== MOBILE SIDEBAR ====================
+  const sidebarEl = document.getElementById("sidebar");
+  const backdropEl = document.getElementById("sidebarBackdrop");
+  function openMobileSidebar() {
+    sidebarEl.classList.remove("-translate-x-full");
+    backdropEl.classList.remove("hidden");
+  }
+  function closeMobileSidebar() {
+    sidebarEl.classList.add("-translate-x-full");
+    backdropEl.classList.add("hidden");
+  }
+  document.getElementById("openSidebarBtn").addEventListener("click", openMobileSidebar);
+  document.getElementById("closeSidebarBtn").addEventListener("click", closeMobileSidebar);
+  backdropEl.addEventListener("click", closeMobileSidebar);
+
+  // ==================== SIDEBAR HERO LIST ====================
+  function renderSidebarHeroes() {
+    const sorted = [...heroes].sort((a, b) => {
+      if (state.sidebarSort === "wr-desc") return b.winRate - a.winRate || b.winRateDelta - a.winRateDelta;
+      if (state.sidebarSort === "delta-desc") return b.winRateDelta - a.winRateDelta || b.winRate - a.winRate;
+      return a.name.localeCompare(b.name);
+    });
+
+    const listEl = document.getElementById("sidebarHeroList");
+    listEl.innerHTML = sorted
+      .map((h) => {
+        const active = state.activeTab === "heroes" && state.selectedHeroSlug === h.slug;
+        const sign = h.winRateDelta > 0 ? "+" : "";
+        const dCls = h.winRateDelta > 0 ? "txt-pos" : h.winRateDelta < 0 ? "txt-neg" : "text-[var(--fg-dim)]";
+        return `
+        <button class="sidebar-hero-row ${active ? "active" : ""}" data-hero="${esc(h.slug)}">
+          <span class="flex items-center gap-2 min-w-0">
+            <img src="${esc(h.portrait)}" alt="" class="w-7 h-4 rounded-[3px] object-cover shrink-0 border border-[var(--border)]" loading="lazy" />
+            <span class="truncate font-medium">${esc(h.name)}</span>
+          </span>
+          <span class="flex items-center gap-1.5 font-mono text-[11px] shrink-0">
+            <span class="${active ? "text-[var(--fg)]" : "text-[var(--fg-muted)]"}">${h.winRate}%</span>
+            <span class="${dCls} w-8 text-right">${sign}${h.winRateDelta.toFixed(1)}</span>
+          </span>
+        </button>`;
+      })
+      .join("");
+  }
+
+  document.getElementById("sidebarHeroList").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-hero]");
+    if (btn) {
+      openHeroDetail(btn.dataset.hero);
+      closeMobileSidebar();
+    }
+  });
+
+  document.getElementById("sidebarSortBtns").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sort]");
+    if (!b) return;
+    state.sidebarSort = b.dataset.sort;
+    document.querySelectorAll("#sidebarSortBtns .sort-pill").forEach((x) => x.classList.toggle("active", x === b));
+    renderSidebarHeroes();
+  });
+
+  // ==================== NAVIGATION & TOPBAR ====================
+  function updateTopbar() {
+    const bc = document.getElementById("topbarBreadcrumb");
+    const act = document.getElementById("topbarActions");
+
+    const titles = {
+      overview: "Overview",
+      heroes: "Heroes",
+      blessings: "Blessing Planner",
+      explorer: "Souvenirs & NPCs",
+      strategy: "Difficulty & Strategy",
+    };
+
+    if (state.activeTab === "heroes" && state.selectedHeroSlug) {
+      const h = heroBySlug[state.selectedHeroSlug];
+      bc.innerHTML = `
+        <button id="bcHeroes" class="text-[var(--fg-dim)] hover:text-[var(--fg)] transition-colors cursor-pointer">heroes</button>
+        <span class="text-[var(--fg-dim)] opacity-40">/</span>
+        <span class="font-medium text-[var(--fg)] truncate">${esc(h.name)}</span>
+        <span class="hidden sm:inline font-mono text-[11.5px] text-[var(--fg-dim)] ml-1">${h.winRate}% WR</span>`;
+      act.innerHTML = `
+        <button id="tbPrevHero" class="btn-outline !h-7 !px-2 text-[12px]" title="Previous hero">‹</button>
+        <button id="tbNextHero" class="btn-outline !h-7 !px-2 text-[12px]" title="Next hero">›</button>
+        <button id="tbOpenSlides" class="btn-outline !h-7 !px-2.5 text-[12px]">1080p Slides</button>`;
+      document.getElementById("bcHeroes").addEventListener("click", () => {
+        closeHeroDetail();
+        updateTopbar();
+        renderSidebarHeroes();
+      });
+      document.getElementById("tbPrevHero").addEventListener("click", () => {
+        const idx = heroes.findIndex((x) => x.slug === state.selectedHeroSlug);
+        openHeroDetail(heroes[(idx - 1 + heroes.length) % heroes.length].slug);
+      });
+      document.getElementById("tbNextHero").addEventListener("click", () => {
+        const idx = heroes.findIndex((x) => x.slug === state.selectedHeroSlug);
+        openHeroDetail(heroes[(idx + 1) % heroes.length].slug);
+      });
+      document.getElementById("tbOpenSlides").addEventListener("click", () => {
+        state.heroSubtab = "slides";
+        renderHeroDetail(h);
+      });
+    } else {
+      bc.innerHTML = `
+        <span class="text-[var(--fg-dim)]">midway</span>
+        <span class="text-[var(--fg-dim)] opacity-40">/</span>
+        <span class="font-medium text-[var(--fg)]">${esc(titles[state.activeTab] || "Overview")}</span>`;
+      act.innerHTML = `<span class="hidden sm:inline font-mono text-[11.5px] text-[var(--fg-dim)]">859M datapoints · 31 heroes</span>`;
+    }
+  }
+
   function setTab(tabName, opts = {}) {
     state.activeTab = tabName;
-    document.querySelectorAll(".nav-tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll("#mainNav .nav-item").forEach((b) => {
+      b.classList.toggle("active", b.dataset.tab === tabName && !(tabName === "heroes" && state.selectedHeroSlug));
+    });
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${tabName}`));
     if (tabName === "heroes" && !opts.keepDetail) {
       closeHeroDetail();
+    } else if (tabName !== "heroes") {
+      state.selectedHeroSlug = null;
     }
+    updateTopbar();
+    renderSidebarHeroes();
+    closeMobileSidebar();
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   document.getElementById("mainNav").addEventListener("click", (e) => {
-    const btn = e.target.closest(".nav-tab");
+    const btn = e.target.closest(".nav-item");
     if (btn) setTab(btn.dataset.tab);
   });
   document.getElementById("brandHome").addEventListener("click", () => setTab("overview"));
+  document.getElementById("openAllHeroesBtn").addEventListener("click", () => setTab("heroes"));
   document.querySelectorAll("[data-goto]").forEach((btn) => {
     btn.addEventListener("click", () => setTab(btn.dataset.goto));
   });
@@ -93,62 +228,68 @@
   function renderOverview() {
     const st = strategy.meta.stats;
     const kpis = [
-      { val: st.gameEndDatapoints, label: "Game-End Datapoints" },
-      { val: st.parsedPlayerGames, label: "Parsed Player Games" },
-      { val: st.shopStagesTracked, label: "Shop Stages Tracked" },
-      { val: st.postUpdateRuns, label: "Post-Patch Player Runs" },
-      { val: `${st.heroesAnalyzed}`, label: "Complete Hero Cheat Sheets" },
-      { val: "98.1%", label: "Players Using Suboptimal Blessings" },
+      { val: st.gameEndDatapoints, label: "Game-end datapoints" },
+      { val: st.parsedPlayerGames, label: "Parsed player games" },
+      { val: st.shopStagesTracked, label: "Shop stages tracked" },
+      { val: st.postUpdateRuns, label: "Post-patch runs" },
+      { val: `${st.heroesAnalyzed}`, label: "Hero cheat sheets" },
+      { val: "98.1%", label: "Suboptimal blessings" },
     ];
     document.getElementById("overviewKpis").innerHTML = kpis
-      .map((k) => `<div class="kpi-card"><div class="kpi-val">${esc(k.val)}</div><div class="kpi-label">${esc(k.label)}</div></div>`)
+      .map(
+        (k) => `
+      <div class="bg-[var(--bg-panel)] px-3.5 py-3">
+        <div class="font-mono text-[17px] font-semibold text-[var(--fg)] tracking-tight">${esc(k.val)}</div>
+        <div class="text-[11px] text-[var(--fg-dim)] mt-0.5">${esc(k.label)}</div>
+      </div>`
+      )
       .join("");
 
     const takeaways = [
       {
         stat: "+4.3% to +5.0% WR",
-        color: "var(--green)",
-        title: "Optimal First 20–32 Blessing Points",
-        body: "Go Power 1–3 → Shop 1–4 → Power 4–7 → Resources 1–2 → Fortune 1–4 → Spells 1–4. Works universally for every hero on Harlequin and above.",
+        cls: "txt-pos",
+        title: "Optimal First 20–32 Points",
+        body: "Power 1–3 → Shop 1–4 → Power 4–7 → Resources 1–2 → Fortune 1–4 → Spells 1–4. Universal for every hero on Harlequin+.",
       },
       {
         stat: "0% Legendary Gain",
-        color: "var(--red)",
-        title: "Hidden Luck Stat Does NOT Boost Legendaries",
-        body: "21% of runs max out Fortune, yet Luck only shifts Commons into Uncommons/Rares (7.3% → 10.0%). Fortune 5–8 costs 12 points and loses -2.9% win rate.",
+        cls: "txt-neg",
+        title: "Hidden Luck Ignores Legendaries",
+        body: "Luck only shifts Commons to Uncommon/Rare (7.3% → 10.0%). Fortune 5–8 costs 12 points and loses -2.9% win rate.",
       },
       {
         stat: "3.3% → 4.1%",
-        color: "var(--gold)",
-        title: "Fortune 4 Does Not Double Legendaries",
-        body: "Across 279,532 shop stages, Fortune 4 raises item legendary rate from 3.3% to 4.1% (not 6.6%). Shop 8 beats Fortune 8 on legendaries offered per run (3.55 vs 3.15).",
+        cls: "txt-amber",
+        title: "Fortune 4 Doesn't Double Odds",
+        body: "Across 279,532 shop stages, item legendaries rise from 3.3% to 4.1% (not 6.6%). Shop 8 beats Fortune 8 (3.55 vs 3.15/run).",
       },
       {
         stat: "0% Penalty",
-        color: "var(--cyan)",
-        title: "Always Buy Mixed Eldritch + Positive Augments",
-        body: "Mixed Eldritch downsides have zero detectable win-rate impact. For full Eldritch items, hold 1–2 clean components (2.9×–4.2× recipe weight) to re-roll clean.",
+        cls: "txt-pos",
+        title: "Buy Mixed Eldritch Augments",
+        body: "Mixed Eldritch + positive augments show zero win-rate loss. Hold 1–2 clean components (2.9×–4.2× weight) to dodge full curses.",
       },
       {
         stat: "90%+ Loss Rate",
-        color: "var(--red)",
-        title: "Enter The Encore With 5+ Team Spare Lives",
-        body: "Entering Boss 1 or Boss 2 with 3+ spare lives gives 85%+ survival, but entering Puppet King Phase 2 (Encore) with <5 team lives loses over 90% of runs.",
+        cls: "txt-neg",
+        title: "Enter Encore With 5+ Team Lives",
+        body: "3+ team spare lives gives 85%+ Boss 1/2 survival, but entering Puppet King Encore with <5 lives loses over 90% of runs.",
       },
       {
-        stat: "×2 Games (+2.9) > +10 Pts (+1.6)",
-        color: "var(--purple)",
-        title: "On Harlequin+, Experience Beats Raw Points",
-        body: "Same team wins ~28 pp less on Insanity than Harlequin. High-tier lobbies look similar in raw WR only because players average 38.2 pts & Ancient 1 rank.",
+        stat: "+2.9 vs +1.6",
+        cls: "text-[var(--fg)]",
+        title: "Experience Beats Raw Points",
+        body: "On Harlequin+, doubling games played (+2.9 WR pts) beats +10 upgrade points (+1.6). Same team wins ~28 pp less on Insanity.",
       },
     ];
     document.getElementById("takeawaysGrid").innerHTML = takeaways
       .map(
         (t) => `
-      <div class="takeaway-card">
-        <div class="takeaway-stat" style="color:${t.color}">${esc(t.stat)}</div>
-        <div class="takeaway-title">${esc(t.title)}</div>
-        <p class="takeaway-body">${esc(t.body)}</p>
+      <div class="panel p-4 flex flex-col gap-1.5">
+        <div class="font-mono text-[13px] font-semibold ${t.cls}">${esc(t.stat)}</div>
+        <div class="text-[13px] font-medium text-[var(--fg)]">${esc(t.title)}</div>
+        <p class="text-[12.5px] text-[var(--fg-muted)] leading-relaxed">${esc(t.body)}</p>
       </div>`
       )
       .join("");
@@ -162,20 +303,20 @@
         const ally1 = h.bestAllies[0];
         return `
         <tr class="clickable" data-hero="${esc(h.slug)}">
-          <td class="mono muted">${i + 1}</td>
+          <td class="font-mono text-[var(--fg-dim)]">${i + 1}</td>
           <td>
-            <div class="hero-cell">
-              <img class="portrait-xs" src="${esc(h.portrait)}" alt="${esc(h.name)}" loading="lazy" />
-              <span>${esc(h.name)}</span>
+            <div class="flex items-center gap-2.5 whitespace-nowrap">
+              <img class="w-9 h-5 rounded-[3px] object-cover border border-[var(--border)] shrink-0" src="${esc(h.portrait)}" alt="${esc(h.name)}" loading="lazy" />
+              <span class="font-medium text-[var(--fg)]">${esc(h.name)}</span>
             </div>
           </td>
           <td class="num">${pctHtml(h.winRate)}</td>
           <td class="num">${deltaHtml(h.winRateDelta)}</td>
-          <td class="num muted">${esc(h.totalGames)}</td>
-          <td class="num mono">${h.survivalByRound["Encore"] ?? "—"}%</td>
-          <td><strong>${esc(s1?.name || "—")}</strong> <span class="muted mono">(${s1?.overall ?? "—"}%)</span></td>
-          <td>${esc(a1?.name || "—")} <span class="muted">(${esc(a1?.ability || "")})</span></td>
-          <td>${esc(ally1?.hero || "—")} ${deltaHtml(ally1?.delta)}</td>
+          <td class="num text-[var(--fg-dim)]">${esc(h.totalGames)}</td>
+          <td class="num font-mono text-[var(--fg-muted)]">${h.survivalByRound["Encore"] ?? "—"}%</td>
+          <td class="text-[var(--fg)]">${esc(s1?.name || "—")} <span class="font-mono text-[var(--fg-dim)]">${s1?.overall ?? "—"}%</span></td>
+          <td class="text-[var(--fg-muted)]">${esc(a1?.name || "—")} <span class="text-[var(--fg-dim)]">· ${esc(a1?.ability || "")}</span></td>
+          <td class="whitespace-nowrap text-[var(--fg-muted)]">${esc(ally1?.hero || "—")} ${deltaHtml(ally1?.delta)}</td>
         </tr>`;
       })
       .join("");
@@ -218,7 +359,7 @@
       grid.classList.remove("hidden");
       tableWrap.classList.add("hidden");
       if (!list.length) {
-        grid.innerHTML = `<div class="card muted">No heroes match "${esc(state.heroFilter)}".</div>`;
+        grid.innerHTML = `<div class="panel p-5 text-[var(--fg-dim)]">No heroes match "${esc(state.heroFilter)}".</div>`;
         return;
       }
       grid.innerHTML = list
@@ -227,33 +368,35 @@
           const a1 = h.topAugments[0];
           const encore = h.survivalByRound["Encore"] ?? 0;
           return `
-          <div class="hero-card" data-hero="${esc(h.slug)}">
-            <div class="hero-card-top">
-              <div class="hero-card-id">
-                <img class="portrait-sm" src="${esc(h.portrait)}" alt="${esc(h.name)}" loading="lazy" />
-                <div style="min-width:0">
-                  <div class="hero-card-name">${esc(h.name)}</div>
-                  <div class="hero-card-games">${esc(h.totalGames)} games · ${h.postUpdateRuns.toLocaleString()} post-patch</div>
+          <div class="panel p-3.5 cursor-pointer hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] transition-colors flex flex-col gap-2.5" data-hero="${esc(h.slug)}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img class="w-11 h-6 rounded-[4px] object-cover border border-[var(--border)] shrink-0" src="${esc(h.portrait)}" alt="${esc(h.name)}" loading="lazy" />
+                <div class="min-w-0">
+                  <div class="text-[13.5px] font-medium text-[var(--fg)] truncate">${esc(h.name)}</div>
+                  <div class="text-[11px] font-mono text-[var(--fg-dim)]">${esc(h.totalGames)} · ${h.postUpdateRuns.toLocaleString()} runs</div>
                 </div>
               </div>
-              <div class="hero-card-wr">
-                <div class="wr-big ${wrClass(h.winRate)}">${h.winRate}%</div>
-                <div class="wr-delta">${deltaHtml(h.winRateDelta)}</div>
+              <div class="text-right shrink-0">
+                <div class="font-mono text-[16px] leading-none ${wrCls(h.winRate)}">${h.winRate}%</div>
+                <div class="text-[11px] mt-0.5">${deltaHtml(h.winRateDelta)}</div>
               </div>
             </div>
-            <div class="mini-surv-bar">
+            <div class="flex items-center gap-2 text-[11px] font-mono text-[var(--fg-dim)]">
               <span>Encore</span>
-              <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, encore * 2)}%"></div></div>
-              <span class="mono">${encore}%</span>
-            </div>
-            <div class="hero-card-meta">
-              <div>
-                <div class="meta-k">#1 Starting Souvenir</div>
-                <div class="meta-v">${esc(s1?.name || "—")} <span class="muted mono">${s1?.overall ?? ""}%</span></div>
+              <div class="flex-1 h-1 rounded-full bg-[var(--border)] overflow-hidden">
+                <div class="h-full rounded-full bg-[var(--fg-muted)]" style="width:${Math.min(100, encore * 2)}%"></div>
               </div>
-              <div>
-                <div class="meta-k">#1 Augment</div>
-                <div class="meta-v">${esc(a1?.name || "—")}</div>
+              <span>${encore}%</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border)] text-[11.5px]">
+              <div class="min-w-0">
+                <div class="text-[10px] text-[var(--fg-dim)] uppercase tracking-wider">#1 Souvenir</div>
+                <div class="truncate text-[var(--fg-muted)]">${esc(s1?.name || "—")}</div>
+              </div>
+              <div class="min-w-0">
+                <div class="text-[10px] text-[var(--fg-dim)] uppercase tracking-wider">#1 Augment</div>
+                <div class="truncate text-[var(--fg-muted)]">${esc(a1?.name || "—")}</div>
               </div>
             </div>
           </div>`;
@@ -270,21 +413,21 @@
           return `
           <tr class="clickable" data-hero="${esc(h.slug)}">
             <td>
-              <div class="hero-cell">
-                <img class="portrait-xs" src="${esc(h.portrait)}" alt="${esc(h.name)}" loading="lazy" />
-                <span>${esc(h.name)}</span>
+              <div class="flex items-center gap-2 whitespace-nowrap">
+                <img class="w-9 h-5 rounded-[3px] object-cover border border-[var(--border)] shrink-0" src="${esc(h.portrait)}" alt="${esc(h.name)}" loading="lazy" />
+                <span class="font-medium text-[var(--fg)]">${esc(h.name)}</span>
               </div>
             </td>
             <td class="num">${pctHtml(h.winRate)}</td>
             <td class="num">${deltaHtml(h.winRateDelta)}</td>
-            <td class="num muted">${esc(h.totalGames)}</td>
-            <td class="num muted">${h.postUpdateRuns.toLocaleString()}</td>
-            <td class="num mono">${h.survivalByRound["Boss 1"] ?? "—"}%</td>
-            <td class="num mono">${h.survivalByRound["Boss 2"] ?? "—"}%</td>
-            <td class="num mono">${h.survivalByRound["Finale"] ?? "—"}%</td>
-            <td class="num mono">${h.survivalByRound["Encore"] ?? "—"}%</td>
-            <td>${esc(s1?.name || "—")} <span class="muted mono">(${s1?.overall ?? "—"}%)</span></td>
-            <td>${p1 ? `${esc(p1.souvenir1)} + ${esc(p1.souvenir2)}` : "—"}</td>
+            <td class="num text-[var(--fg-dim)]">${esc(h.totalGames)}</td>
+            <td class="num text-[var(--fg-dim)]">${h.postUpdateRuns.toLocaleString()}</td>
+            <td class="num font-mono text-[var(--fg-muted)]">${h.survivalByRound["Boss 1"] ?? "—"}%</td>
+            <td class="num font-mono text-[var(--fg-muted)]">${h.survivalByRound["Boss 2"] ?? "—"}%</td>
+            <td class="num font-mono text-[var(--fg-muted)]">${h.survivalByRound["Finale"] ?? "—"}%</td>
+            <td class="num font-mono text-[var(--fg)]">${h.survivalByRound["Encore"] ?? "—"}%</td>
+            <td>${esc(s1?.name || "—")}</td>
+            <td class="text-[var(--fg-muted)]">${p1 ? `${esc(p1.souvenir1)} + ${esc(p1.souvenir2)}` : "—"}</td>
           </tr>`;
         })
         .join("");
@@ -292,7 +435,7 @@
   }
 
   document.getElementById("heroCardsGrid").addEventListener("click", (e) => {
-    const card = e.target.closest(".hero-card[data-hero]");
+    const card = e.target.closest("[data-hero]");
     if (card) openHeroDetail(card.dataset.hero);
   });
   document.querySelector("#heroFullTable tbody").addEventListener("click", (e) => {
@@ -308,10 +451,10 @@
     renderHeroesDirectory();
   });
   document.getElementById("heroViewToggle").addEventListener("click", (e) => {
-    const btn = e.target.closest(".seg-btn");
+    const btn = e.target.closest(".seg-item");
     if (!btn) return;
     state.heroViewMode = btn.dataset.mode;
-    document.querySelectorAll("#heroViewToggle .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    document.querySelectorAll("#heroViewToggle .seg-item").forEach((b) => b.classList.toggle("active", b === btn));
     renderHeroesDirectory();
   });
 
@@ -329,77 +472,64 @@
     setTab("heroes", { keepDetail: true });
     document.getElementById("heroesDirectoryView").classList.add("hidden");
     document.getElementById("heroDetailView").classList.remove("hidden");
-    document.getElementById("heroQuickJump").value = slug;
     renderHeroDetail(hero);
   }
 
-  document.getElementById("backToHeroesBtn").addEventListener("click", closeHeroDetail);
-  document.getElementById("heroQuickJump").addEventListener("change", (e) => openHeroDetail(e.target.value));
-  document.getElementById("prevHeroBtn").addEventListener("click", () => {
-    const idx = heroes.findIndex((h) => h.slug === state.selectedHeroSlug);
-    const prev = heroes[(idx - 1 + heroes.length) % heroes.length];
-    openHeroDetail(prev.slug);
-  });
-  document.getElementById("nextHeroBtn").addEventListener("click", () => {
-    const idx = heroes.findIndex((h) => h.slug === state.selectedHeroSlug);
-    const next = heroes[(idx + 1) % heroes.length];
-    openHeroDetail(next.slug);
-  });
+  function themeColors() {
+    const dark = htmlEl.classList.contains("dark");
+    return {
+      grid: dark ? "rgba(255,255,255,0.08)" : "#e4e4e7",
+      axis: dark ? "rgba(255,255,255,0.16)" : "#d4d4d8",
+      fg: dark ? "#ededed" : "#111113",
+      muted: dark ? "#71717a" : "#71717a",
+      line: dark ? "#e4e4e7" : "#18181b",
+      bar: dark ? "#3f3f46" : "#a1a1aa",
+      barHi: dark ? "#e4e4e7" : "#18181b",
+      pos: dark ? "#4ade80" : "#16a34a",
+      neg: dark ? "#f87171" : "#dc2626",
+      amber: dark ? "#fbbf24" : "#d97706",
+      bgDot: dark ? "#0a0a0a" : "#ffffff",
+    };
+  }
 
   function renderSurvivalSvg(hero) {
+    const c = themeColors();
     const rounds = hero.roundStats.rounds;
     const vals = rounds.map((r) => hero.survivalByRound[r]);
-    const W = 920, H = 220, padL = 42, padR = 26, padT = 26, padB = 34;
-    const plotW = W - padL - padR;
-    const plotH = H - padT - padB;
-    const pts = vals.map((v, i) => {
-      const x = padL + (i / (rounds.length - 1)) * plotW;
-      const y = v === null || v === undefined ? null : padT + (1 - v / 100) * plotH;
-      return { x, y, v, r: rounds[i] };
-    });
-
-    const validPts = pts.filter((p) => p.y !== null);
-    const poly = validPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-    const area = validPts.length
-      ? `${validPts[0].x.toFixed(1)},${padT + plotH} ${poly} ${validPts[validPts.length - 1].x.toFixed(1)},${padT + plotH}`
-      : "";
-
-    const gridLines = [0, 25, 50, 75, 100]
-      .map((g) => {
-        const y = padT + (1 - g / 100) * plotH;
-        return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#25314d" stroke-dasharray="3,3" />
-                <text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#6e7da0" font-size="11" font-family="monospace">${g}%</text>`;
-      })
-      .join("");
-
-    const labels = pts
-      .map((p) => {
-        const isBoss = p.r.includes("Boss") || p.r === "Finale" || p.r === "Encore" || p.r === "Aghanim";
-        return `<text x="${p.x}" y="${H - 10}" text-anchor="middle" fill="${isBoss ? "#f4b942" : "#9aa8c7"}" font-size="11" font-weight="${isBoss ? "700" : "400"}">${esc(p.r)}</text>`;
-      })
-      .join("");
-
-    const dots = validPts
-      .map(
-        (p) => `
-        <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#090d16" stroke="#38bdf8" stroke-width="2.5" />
-        <text x="${p.x}" y="${p.y - 10}" text-anchor="middle" fill="#edf2ff" font-size="11" font-weight="700" font-family="monospace">${p.v}%</text>`
-      )
-      .join("");
+    const W = 900, H = 205, padL = 40, padR = 24, padT = 24, padB = 30;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const pts = vals.map((v, i) => ({
+      x: padL + (i / (rounds.length - 1)) * plotW,
+      y: v === null || v === undefined ? null : padT + (1 - v / 100) * plotH,
+      v,
+      r: rounds[i],
+    }));
+    const valid = pts.filter((p) => p.y !== null);
+    const poly = valid.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
 
     return `
-      <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="survGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32" />
-            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.01" />
-          </linearGradient>
-        </defs>
-        ${gridLines}
-        <polygon points="${area}" fill="url(#survGrad)" />
-        <polyline points="${poly}" fill="none" stroke="#38bdf8" stroke-width="2.8" />
-        ${dots}
-        ${labels}
+      <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block" xmlns="http://www.w3.org/2000/svg">
+        ${[0, 25, 50, 75, 100]
+          .map((g) => {
+            const y = padT + (1 - g / 100) * plotH;
+            return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${c.grid}" />
+                    <text x="${padL - 8}" y="${y + 3.5}" text-anchor="end" fill="${c.muted}" font-size="10.5" font-family="JetBrains Mono, monospace">${g}%</text>`;
+          })
+          .join("")}
+        <polyline points="${poly}" fill="none" stroke="${c.line}" stroke-width="2" />
+        ${valid
+          .map(
+            (p) => `
+          <circle cx="${p.x}" cy="${p.y}" r="3.5" fill="${c.bgDot}" stroke="${c.line}" stroke-width="2" />
+          <text x="${p.x}" y="${p.y - 9}" text-anchor="middle" fill="${c.fg}" font-size="10.5" font-family="JetBrains Mono, monospace">${p.v}%</text>`
+          )
+          .join("")}
+        ${pts
+          .map((p) => {
+            const isBoss = p.r.includes("Boss") || p.r === "Finale" || p.r === "Encore" || p.r === "Aghanim";
+            return `<text x="${p.x}" y="${H - 8}" text-anchor="middle" fill="${isBoss ? c.fg : c.muted}" font-size="10.5" font-weight="${isBoss ? "600" : "400"}">${esc(p.r)}</text>`;
+          })
+          .join("")}
       </svg>`;
   }
 
@@ -409,51 +539,49 @@
     const primarySb = sb.primary ? `${sb.primary.winRate}% (${sb.primary.runs})` : "—";
     const secondarySb = sb.secondary ? `${sb.secondary.winRate}% (${sb.secondary.runs})` : "—";
 
-    const headerHtml = `
-      <div class="hero-detail-header">
-        <div class="hero-detail-left">
-          <img class="portrait-lg" src="${esc(hero.portrait)}" alt="${esc(hero.name)}" />
+    mount.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-2">
+        <div class="flex items-center gap-3.5">
+          <img class="w-20 h-11 rounded-md object-cover border border-[var(--border-strong)] shrink-0" src="${esc(hero.portrait)}" alt="${esc(hero.name)}" />
           <div>
-            <h2>${esc(hero.name)}</h2>
-            <div class="muted">
-              Post-update (Dec 9 patch) · <strong>${hero.postUpdateRuns.toLocaleString()}</strong> parsed runs ·
-              <strong>${esc(hero.totalGames)}</strong> total games since Dec 10
+            <h1 class="text-[20px] font-semibold tracking-tight text-[var(--fg)] leading-tight">${esc(hero.name)}</h1>
+            <div class="text-[12px] font-mono text-[var(--fg-dim)] mt-0.5">
+              ${esc(hero.totalGames)} games · ${hero.postUpdateRuns.toLocaleString()} post-update runs
             </div>
           </div>
         </div>
-        <div class="hero-detail-stats">
-          <div class="stat-pill">
-            <div class="stat-pill-val ${wrClass(hero.winRate)}">${hero.winRate}%</div>
-            <div class="stat-pill-lbl">Overall Win Rate</div>
+        <div class="flex flex-wrap items-center gap-5 font-mono">
+          <div>
+            <div class="text-[10.5px] text-[var(--fg-dim)]">Win Rate</div>
+            <div class="text-[18px] ${wrCls(hero.winRate)}">${hero.winRate}%</div>
           </div>
-          <div class="stat-pill">
-            <div class="stat-pill-val">${deltaHtml(hero.winRateDelta)}</div>
-            <div class="stat-pill-lbl">Δ Since Dec 10</div>
+          <div>
+            <div class="text-[10.5px] text-[var(--fg-dim)]">Δ Dec 10</div>
+            <div class="text-[18px]">${deltaHtml(hero.winRateDelta)}</div>
           </div>
-          <div class="stat-pill">
-            <div class="stat-pill-val mono">${hero.survivalByRound["Encore"] ?? "—"}%</div>
-            <div class="stat-pill-lbl">Encore Survival</div>
+          <div>
+            <div class="text-[10.5px] text-[var(--fg-dim)]">Encore</div>
+            <div class="text-[18px] text-[var(--fg)]">${hero.survivalByRound["Encore"] ?? "—"}%</div>
           </div>
-          <div class="stat-pill">
-            <div class="stat-pill-val mono" style="font-size:15px">${esc(primarySb)}</div>
-            <div class="stat-pill-lbl">Top Skill Build WR</div>
+          <div>
+            <div class="text-[10.5px] text-[var(--fg-dim)]">Top Skill Build</div>
+            <div class="text-[14px] text-[var(--fg)] mt-0.5">${esc(primarySb)}</div>
           </div>
         </div>
       </div>
 
-      <div class="subtabs" id="heroSubtabs">
-        <button class="subtab ${state.heroSubtab === "overview" ? "active" : ""}" data-sub="overview">Overview &amp; Allies</button>
-        <button class="subtab ${state.heroSubtab === "rounds" ? "active" : ""}" data-sub="rounds">Per-Round Stats (14 Rounds)</button>
-        <button class="subtab ${state.heroSubtab === "souvenirs" ? "active" : ""}" data-sub="souvenirs">Souvenirs &amp; Augments</button>
-        <button class="subtab ${state.heroSubtab === "npcs" ? "active" : ""}" data-sub="npcs">NPC Strategy (16 NPCs)</button>
-        <button class="subtab ${state.heroSubtab === "slides" ? "active" : ""}" data-sub="slides">Visual Cheat Sheets (Items &amp; Antiques)</button>
+      <div class="underline-tabs" id="heroSubtabs">
+        <button class="underline-tab ${state.heroSubtab === "overview" ? "active" : ""}" data-sub="overview">Overview</button>
+        <button class="underline-tab ${state.heroSubtab === "rounds" ? "active" : ""}" data-sub="rounds">Per-Round Stats</button>
+        <button class="underline-tab ${state.heroSubtab === "souvenirs" ? "active" : ""}" data-sub="souvenirs">Souvenirs &amp; Augments</button>
+        <button class="underline-tab ${state.heroSubtab === "npcs" ? "active" : ""}" data-sub="npcs">NPC Strategy</button>
+        <button class="underline-tab ${state.heroSubtab === "slides" ? "active" : ""}" data-sub="slides">Visual Cheat Sheets</button>
       </div>
       <div id="heroSubtabBody"></div>
     `;
 
-    mount.innerHTML = headerHtml;
     document.getElementById("heroSubtabs").addEventListener("click", (e) => {
-      const btn = e.target.closest(".subtab");
+      const btn = e.target.closest(".underline-tab");
       if (!btn) return;
       state.heroSubtab = btn.dataset.sub;
       renderHeroDetail(hero);
@@ -465,49 +593,57 @@
       const s1 = hero.startingSouvenirs[0];
       const p1 = hero.topSouvenirPairs[0];
       const a1 = hero.topAugments[0];
-      const allyCard = (a, isBest) => {
+
+      const allyRow = (a, isBest) => {
         const ref = heroByName[a.hero];
-        const img = ref ? `<img src="${esc(ref.portrait)}" alt="${esc(a.hero)}" />` : "";
         return `
-          <div class="ally-card" ${ref ? `data-jump-hero="${esc(ref.slug)}"` : ""}>
-            ${img}
-            <div class="ally-name">${esc(a.hero)}</div>
-            <div class="ally-delta ${isBest ? "pos" : "neg"}">${a.delta > 0 ? "+" : ""}${a.delta.toFixed(1)}</div>
-          </div>`;
+          <button class="flex items-center justify-between w-full px-2.5 py-2 rounded-md border border-[var(--border)] bg-[var(--bg-elev)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] transition-colors cursor-pointer text-left" ${ref ? `data-jump-hero="${esc(ref.slug)}"` : ""}>
+            <span class="flex items-center gap-2 min-w-0">
+              ${ref ? `<img src="${esc(ref.portrait)}" alt="${esc(a.hero)}" class="w-8 h-4.5 rounded-[3px] object-cover border border-[var(--border)] shrink-0" />` : ""}
+              <span class="text-[12.5px] font-medium text-[var(--fg)] truncate">${esc(a.hero)}</span>
+            </span>
+            <span class="font-mono text-[12px] font-medium ${isBest ? "txt-pos" : "txt-neg"}">${a.delta > 0 ? "+" : ""}${a.delta.toFixed(1)}</span>
+          </button>`;
       };
 
       body.innerHTML = `
-        <div class="card">
-          <div class="card-head">
-            <h3>Survival Rate by Round (All Runs)</h3>
-            <span class="badge badge-cyan">Harlequin+ grouped with Tier 4–Insanity</span>
+        <div class="panel p-4 mb-5">
+          <div class="flex items-baseline justify-between mb-2">
+            <h2 class="text-[13px] font-semibold">Survival Rate by Round</h2>
+            <span class="text-[11px] font-mono text-[var(--fg-dim)]">All runs · Harlequin+ grouped</span>
           </div>
-          <div class="chart-box">${renderSurvivalSvg(hero)}</div>
+          ${renderSurvivalSvg(hero)}
         </div>
 
-        <div class="two-col">
-          <div class="card">
-            <div class="card-head"><h3>Best Build Highlights</h3></div>
-            <table class="data-table">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7">
+            <h3 class="text-[13px] font-semibold mb-2">Build Summary</h3>
+            <table class="min-table">
               <tbody>
-                <tr><td class="muted">#1 Starting Souvenir</td><td><strong>${esc(s1?.name || "—")}</strong></td><td class="num">${pctHtml(s1?.overall)} <span class="muted">(H+: ${s1?.harlequin ?? "—"}%)</span></td></tr>
-                <tr><td class="muted">Augment to Chase</td><td colspan="2"><strong>${esc(s1?.augmentToChase || "—")}</strong></td></tr>
-                <tr><td class="muted">#1 Souvenir Pair</td><td><strong>${p1 ? `${esc(p1.souvenir1)} + ${esc(p1.souvenir2)}` : "—"}</strong></td><td class="num">${pctHtml(p1?.overall)} <span class="muted">(Peak ${esc(p1?.peakDmg || "—")})</span></td></tr>
-                <tr><td class="muted">#1 Top Augment</td><td><strong>${esc(a1?.name || "—")}</strong> <span class="muted">(${esc(a1?.ability || "")})</span></td><td class="num">${pctHtml(a1?.overall)}</td></tr>
-                <tr><td class="muted">Primary Skill Build</td><td colspan="2" class="mono">${esc(primarySb)} <span class="muted">· Secondary: ${esc(secondarySb)}</span></td></tr>
+                <tr><td class="text-[var(--fg-dim)] w-40">Top Starting Souvenir</td><td class="font-medium text-[var(--fg)]">${esc(s1?.name || "—")}</td><td class="num">${pctHtml(s1?.overall)} <span class="text-[var(--fg-dim)] font-mono">H+ ${s1?.harlequin ?? "—"}%</span></td></tr>
+                <tr><td class="text-[var(--fg-dim)]">Augment to Chase</td><td colspan="2" class="text-[var(--fg)]">${esc(s1?.augmentToChase || "—")}</td></tr>
+                <tr><td class="text-[var(--fg-dim)]">Best Souvenir Pair</td><td class="text-[var(--fg)]">${p1 ? `${esc(p1.souvenir1)} + ${esc(p1.souvenir2)}` : "—"}</td><td class="num">${pctHtml(p1?.overall)} <span class="text-[var(--fg-dim)] font-mono">${esc(p1?.peakDmg || "")}</span></td></tr>
+                <tr><td class="text-[var(--fg-dim)]">Top Augment</td><td class="text-[var(--fg)]">${esc(a1?.name || "—")} <span class="text-[var(--fg-dim)]">(${esc(a1?.ability || "")})</span></td><td class="num">${pctHtml(a1?.overall)}</td></tr>
+                <tr><td class="text-[var(--fg-dim)]">Skill Builds</td><td colspan="2" class="font-mono text-[var(--fg-muted)]">Primary ${esc(primarySb)} · Secondary ${esc(secondarySb)}</td></tr>
               </tbody>
             </table>
-            <div style="margin-top:12px">
-              <button class="btn btn-gold btn-sm" id="openSlide2Quick">View Shop Items, Skill Order &amp; Antiques Slide →</button>
+            <div class="mt-4">
+              <button class="btn-outline" id="openSlide2Quick">Inspect Shop Items, Skill Order &amp; Antiques Slide →</button>
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-head"><h3>Team Synergies (Click Ally to Inspect)</h3></div>
-            <div class="eyebrow" style="color:var(--green)">Best Allies</div>
-            <div class="allies-grid" style="margin-bottom:14px">${hero.bestAllies.map((a) => allyCard(a, true)).join("")}</div>
-            <div class="eyebrow" style="color:var(--red)">Worst Allies</div>
-            <div class="allies-grid">${hero.worstAllies.map((a) => allyCard(a, false)).join("")}</div>
+          <div class="lg:col-span-5">
+            <h3 class="text-[13px] font-semibold mb-2">Ally Synergies</h3>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="space-y-1.5">
+                <div class="text-[11px] font-mono text-[var(--fg-dim)] uppercase tracking-wider">Best Allies</div>
+                ${hero.bestAllies.map((a) => allyRow(a, true)).join("")}
+              </div>
+              <div class="space-y-1.5">
+                <div class="text-[11px] font-mono text-[var(--fg-dim)] uppercase tracking-wider">Worst Allies</div>
+                ${hero.worstAllies.map((a) => allyRow(a, false)).join("")}
+              </div>
+            </div>
           </div>
         </div>`;
 
@@ -522,54 +658,50 @@
     } else if (state.heroSubtab === "rounds") {
       const rounds = hero.roundStats.rounds;
       const metrics = [
-        { key: "damage", label: "Damage (Total)" },
-        { key: "physical", label: "Physical Damage" },
-        { key: "magical", label: "Magical Damage" },
+        { key: "damage", label: "Damage" },
+        { key: "physical", label: "Physical" },
+        { key: "magical", label: "Magical" },
         { key: "kills", label: "Kills" },
-        { key: "damageTaken", label: "Damage Taken" },
+        { key: "damageTaken", label: "Dmg Taken" },
         { key: "deaths", label: "Deaths" },
-        { key: "goldEarned", label: "Gold Earned" },
+        { key: "goldEarned", label: "Gold" },
       ];
       body.innerHTML = `
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h3>Per-Round Hero Statistics</h3>
-              <div class="muted" style="font-size:12px">White = Average per run · Gray = 25th–75th percentile (middle half) · Red = Harlequin+ Avg · Harlequin+ Median</div>
-            </div>
-            <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer">
-              <input type="checkbox" id="toggleHarlRows" ${state.showHarlequinRow ? "checked" : ""} /> Show Harlequin+ Avg · Med
-            </label>
-          </div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="text-[12px] text-[var(--fg-dim)]">Top: avg · Middle: 25th–75th IQR · Bottom: Harlequin+ avg · median</div>
+          <label class="inline-flex items-center gap-2 text-[12px] text-[var(--fg-muted)] cursor-pointer">
+            <input type="checkbox" id="toggleHarlRows" class="accent-white" ${state.showHarlequinRow ? "checked" : ""} />
+            Show Harlequin+
+          </label>
+        </div>
+        <div class="overflow-x-auto panel">
+          <table class="min-table">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                ${rounds.map((r) => `<th class="num ${r.includes("Boss") || r === "Finale" || r === "Encore" || r === "Aghanim" ? "!text-[var(--fg)]" : ""}">${esc(r)}</th>`).join("")}
+              </tr>
+            </thead>
+            <tbody>
+              ${metrics
+                .map(
+                  (m) => `
                 <tr>
-                  <th>Metric</th>
-                  ${rounds.map((r) => `<th class="num" style="${r.includes("Boss") || r === "Finale" || r === "Encore" || r === "Aghanim" ? "color:var(--gold)" : ""}">${esc(r)}</th>`).join("")}
-                </tr>
-              </thead>
-              <tbody>
-                ${metrics
-                  .map(
-                    (m) => `
-                  <tr>
-                    <td><strong>${esc(m.label)}</strong></td>
-                    ${hero.roundStats[m.key]
-                      .map((cell) => {
-                        const harl =
-                          state.showHarlequinRow && (cell.hAvg !== null || cell.hMed !== null)
-                            ? `<div class="rc-harl mono">${esc(cell.hAvg ?? "—")} · ${esc(cell.hMed ?? "—")}</div>`
-                            : "";
-                        return `<td class="num round-cell"><div class="rc-avg mono">${esc(cell.avg)}</div><div class="rc-iqr mono">${esc(cell.iqr)}</div>${harl}</td>`;
-                      })
-                      .join("")}
-                  </tr>`
-                  )
-                  .join("")}
-              </tbody>
-            </table>
-          </div>
+                  <td class="font-medium text-[var(--fg)] whitespace-nowrap">${esc(m.label)}</td>
+                  ${hero.roundStats[m.key]
+                    .map((cell) => {
+                      const harl =
+                        state.showHarlequinRow && (cell.hAvg !== null || cell.hMed !== null)
+                          ? `<div class="text-[10px] txt-neg font-mono">${esc(cell.hAvg ?? "—")}·${esc(cell.hMed ?? "—")}</div>`
+                          : "";
+                      return `<td class="num whitespace-nowrap leading-tight"><div class="font-mono text-[12.5px] text-[var(--fg)]">${esc(cell.avg)}</div><div class="text-[10px] font-mono text-[var(--fg-dim)]">${esc(cell.iqr)}</div>${harl}</td>`;
+                    })
+                    .join("")}
+                </tr>`
+                )
+                .join("")}
+            </tbody>
+          </table>
         </div>`;
 
       document.getElementById("toggleHarlRows").addEventListener("change", (e) => {
@@ -578,22 +710,19 @@
       });
     } else if (state.heroSubtab === "souvenirs") {
       body.innerHTML = `
-        <div class="card">
-          <div class="card-head">
-            <h3>Top 12 Starting Souvenirs</h3>
-            <span class="muted" style="font-size:12px">Ranked by overall win rate on ${esc(hero.name)} (Δ = vs hero baseline)</span>
-          </div>
-          <div class="table-wrap">
-            <table class="data-table">
+        <div class="mb-7">
+          <h3 class="text-[13.5px] font-semibold mb-2.5">Top 12 Starting Souvenirs</h3>
+          <div class="overflow-x-auto">
+            <table class="min-table">
               <thead>
                 <tr>
-                  <th>#</th>
-                  <th>Starting Souvenir</th>
+                  <th class="w-8">#</th>
+                  <th>Souvenir</th>
                   <th class="num">Runs</th>
-                  <th class="num">Overall WR</th>
-                  <th class="num">Overall Δ</th>
-                  <th class="num">Harlequin+ WR</th>
-                  <th class="num">Harlequin+ Δ</th>
+                  <th class="num">Overall</th>
+                  <th class="num">Δ</th>
+                  <th class="num">Harlequin+</th>
+                  <th class="num">H+ Δ</th>
                   <th>Augment to Chase</th>
                 </tr>
               </thead>
@@ -602,14 +731,14 @@
                   .map(
                     (s) => `
                   <tr>
-                    <td class="mono muted">${s.rank}</td>
-                    <td><strong>${esc(s.name)}</strong></td>
-                    <td class="num muted">${s.runs.toLocaleString()}</td>
+                    <td class="font-mono text-[var(--fg-dim)]">${s.rank}</td>
+                    <td class="font-medium text-[var(--fg)]">${esc(s.name)}</td>
+                    <td class="num text-[var(--fg-dim)]">${s.runs.toLocaleString()}</td>
                     <td class="num">${pctHtml(s.overall)}</td>
                     <td class="num">${deltaHtml(s.overallDelta)}</td>
                     <td class="num">${pctHtml(s.harlequin)}</td>
                     <td class="num">${deltaHtml(s.harlequinDelta)}</td>
-                    <td>${s.augmentToChase ? `<span class="badge badge-cyan">${esc(s.augmentToChase)}</span>` : `<span class="muted">—</span>`}</td>
+                    <td>${s.augmentToChase ? `<span class="tag-muted">${esc(s.augmentToChase)}</span>` : `<span class="text-[var(--fg-dim)]">—</span>`}</td>
                   </tr>`
                   )
                   .join("")}
@@ -618,129 +747,108 @@
           </div>
         </div>
 
-        <div class="two-col">
-          <div class="card">
-            <div class="card-head"><h3>Top 5 Souvenir Pairs</h3></div>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr><th>Souvenir Pair</th><th class="num">Overall</th><th class="num">Harlequin+</th><th class="num">Peak Dmg</th><th class="num">Median Dmg</th></tr>
-                </thead>
-                <tbody>
-                  ${hero.topSouvenirPairs
-                    .map(
-                      (p) => `
-                    <tr>
-                      <td><strong>${esc(p.souvenir1)}</strong><br><span class="muted">+ ${esc(p.souvenir2)}</span></td>
-                      <td class="num">${pctHtml(p.overall)}</td>
-                      <td class="num">${pctHtml(p.harlequin)}</td>
-                      <td class="num mono">${esc(p.peakDmg)}</td>
-                      <td class="num mono muted">${esc(p.medianDmg)}</td>
-                    </tr>`
-                    )
-                    .join("")}
-                </tbody>
-              </table>
-            </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div>
+            <h3 class="text-[13.5px] font-semibold mb-2.5">Top 5 Souvenir Pairs</h3>
+            <table class="min-table">
+              <thead><tr><th>Pair</th><th class="num">All</th><th class="num">H+</th><th class="num">Peak</th><th class="num">Med</th></tr></thead>
+              <tbody>
+                ${hero.topSouvenirPairs
+                  .map(
+                    (p) => `
+                  <tr>
+                    <td><span class="font-medium text-[var(--fg)]">${esc(p.souvenir1)}</span> <span class="text-[var(--fg-dim)]">+</span> ${esc(p.souvenir2)}</td>
+                    <td class="num">${pctHtml(p.overall)}</td>
+                    <td class="num">${pctHtml(p.harlequin)}</td>
+                    <td class="num font-mono text-[var(--fg)]">${esc(p.peakDmg)}</td>
+                    <td class="num font-mono text-[var(--fg-dim)]">${esc(p.medianDmg)}</td>
+                  </tr>`
+                  )
+                  .join("")}
+              </tbody>
+            </table>
           </div>
 
-          <div class="card">
-            <div class="card-head"><h3>Top 5 Augments</h3></div>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr><th>Augment &amp; Ability</th><th class="num">Overall</th><th class="num">Harlequin+</th><th class="num">Picked</th></tr>
-                </thead>
-                <tbody>
-                  ${hero.topAugments
-                    .map(
-                      (a) => `
-                    <tr>
-                      <td><strong>${esc(a.name)}</strong><br><span class="muted" style="font-size:12px">${esc(a.ability)}</span></td>
-                      <td class="num">${pctHtml(a.overall)}</td>
-                      <td class="num">${pctHtml(a.harlequin)}</td>
-                      <td class="num mono muted">${esc(a.picked)}</td>
-                    </tr>`
-                    )
-                    .join("")}
-                </tbody>
-              </table>
-            </div>
+          <div>
+            <h3 class="text-[13.5px] font-semibold mb-2.5">Top 5 Augments</h3>
+            <table class="min-table">
+              <thead><tr><th>Augment</th><th class="num">All</th><th class="num">H+</th><th class="num">Pick</th></tr></thead>
+              <tbody>
+                ${hero.topAugments
+                  .map(
+                    (a) => `
+                  <tr>
+                    <td><div class="font-medium text-[var(--fg)]">${esc(a.name)}</div><div class="text-[11.5px] text-[var(--fg-dim)]">${esc(a.ability)}</div></td>
+                    <td class="num">${pctHtml(a.overall)}</td>
+                    <td class="num">${pctHtml(a.harlequin)}</td>
+                    <td class="num font-mono text-[var(--fg-dim)]">${esc(a.picked)}</td>
+                  </tr>`
+                  )
+                  .join("")}
+              </tbody>
+            </table>
           </div>
         </div>`;
     } else if (state.heroSubtab === "npcs") {
-      const entries = Object.entries(hero.npcs);
-      const filtered = entries
-        .map(([npc, opts]) => [
-          npc,
-          state.npcFilter === "all" ? opts : opts.filter((o) => o.verdict === state.npcFilter),
-        ])
+      const filtered = Object.entries(hero.npcs)
+        .map(([npc, opts]) => [npc, state.npcFilter === "all" ? opts : opts.filter((o) => o.verdict === state.npcFilter)])
         .filter(([, opts]) => opts.length > 0);
 
       body.innerHTML = `
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h3>Event NPC Strategy (All 16 NPCs)</h3>
-              <div class="muted" style="font-size:12px">Choices ranked by comparing players who took different choices in the same round</div>
-            </div>
-            <div class="segmented" id="npcFilterSeg">
-              ${["all", "Take", "Even", "Skip", "Few runs"]
-                .map((f) => `<button class="seg-btn ${state.npcFilter === f ? "active" : ""}" data-nf="${f}">${f === "all" ? "All" : f}</button>`)
-                .join("")}
-            </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="text-[12px] text-[var(--fg-dim)]">Choices ranked by comparing players who took different choices in the same round</div>
+          <div class="seg-group" id="npcFilterSeg">
+            ${["all", "Take", "Even", "Skip", "Few runs"]
+              .map((f) => `<button class="seg-item ${state.npcFilter === f ? "active" : ""}" data-nf="${f}">${f === "all" ? "All" : f}</button>`)
+              .join("")}
           </div>
-          <div class="npc-grid">
-            ${filtered
-              .map(
-                ([npc, opts]) => `
-              <div class="npc-card">
-                <div class="npc-title"><span>${esc(npc)}</span></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          ${filtered
+            .map(
+              ([npc, opts]) => `
+            <div class="panel p-3">
+              <div class="text-[12.5px] font-semibold text-[var(--fg)] pb-2 mb-1.5 border-b border-[var(--border)]">${esc(npc)}</div>
+              <div class="space-y-1.5">
                 ${opts
                   .map(
                     (o) => `
-                  <div class="npc-row">
-                    <span>${esc(o.option)}</span>
-                    ${verdictBadge(o.verdict, o.delta)}
+                  <div class="flex items-center justify-between gap-2 text-[12px]">
+                    <span class="text-[var(--fg-muted)] truncate">${esc(o.option)}</span>
+                    ${verdictTag(o.verdict, o.delta)}
                   </div>`
                   )
                   .join("")}
-              </div>`
-              )
-              .join("")}
-          </div>
+              </div>
+            </div>`
+            )
+            .join("")}
         </div>`;
 
       document.getElementById("npcFilterSeg").addEventListener("click", (e) => {
-        const b = e.target.closest(".seg-btn");
+        const b = e.target.closest(".seg-item");
         if (!b) return;
         state.npcFilter = b.dataset.nf;
         renderHeroDetail(hero);
       });
     } else if (state.heroSubtab === "slides") {
       const titles = [
-        "Slide 1: Survival Curve & Per-Round Stats",
-        "Slide 2: Shop Items, Skill Builds, Item Value, Antiques & NPCs",
-        "Slide 3: Starting Souvenirs, Pairs, Augments & Allies",
+        "1 · Survival & Round Stats",
+        "2 · Shop Items, Skill Order, Antiques & NPCs",
+        "3 · Souvenirs, Pairs, Augments & Allies",
       ];
       const idx = state.heroSlideIdx;
       body.innerHTML = `
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h3>Original 1080p Visual Cheat Sheet Slides</h3>
-              <div class="muted" style="font-size:12px">Inspect exact Dota 2 shop item unlock rounds, icon-based skill orders, item value CIs, and Antique recipes</div>
-            </div>
-            <button class="btn btn-gold btn-sm" id="openLightboxBtn">Fullscreen Zoom ⤢</button>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="seg-group" id="slideTabBtns">
+            ${titles.map((t, i) => `<button class="seg-item ${i === idx ? "active" : ""}" data-sidx="${i}">${esc(t)}</button>`).join("")}
           </div>
-          <div class="slide-gallery-tabs" id="slideTabBtns">
-            ${titles
-              .map((t, i) => `<button class="subtab ${i === idx ? "active" : ""}" data-sidx="${i}">${esc(t)}</button>`)
-              .join("")}
-          </div>
-          <div class="slide-frame" id="slidePreviewFrame">
-            <img src="${esc(hero.slides[idx])}" alt="${esc(hero.name)} ${esc(titles[idx])}" />
-            <div class="slide-zoom-hint">Click image for fullscreen zoom</div>
+          <button class="btn-outline" id="openLightboxBtn">Fullscreen ⤢</button>
+        </div>
+        <div id="slidePreviewFrame" class="panel overflow-hidden cursor-zoom-in relative group">
+          <img src="${esc(hero.slides[idx])}" alt="${esc(hero.name)} ${esc(titles[idx])}" class="w-full block" />
+          <div class="absolute bottom-3 right-3 px-2.5 py-1 rounded-md bg-black/80 text-white text-[11.5px] font-mono border border-white/15 opacity-80 group-hover:opacity-100 transition-opacity">
+            Click to zoom
           </div>
         </div>`;
 
@@ -766,7 +874,7 @@
     lightboxEl.classList.remove("hidden");
   }
   function updateLightbox() {
-    const names = ["Slide 1: Survival & Per-Round Stats", "Slide 2: Shop Items, Skills, Item Value, Antiques & NPCs", "Slide 3: Souvenirs, Pairs, Augments & Allies"];
+    const names = ["Slide 1: Survival & Round Stats", "Slide 2: Shop Items, Skills, Antiques & NPCs", "Slide 3: Souvenirs, Augments & Allies"];
     document.getElementById("lightboxImg").src = state.lightboxSlides[state.lightboxIndex];
     document.getElementById("lightboxCaption").textContent = `${state.lightboxHeroName} — ${names[state.lightboxIndex]}`;
   }
@@ -780,34 +888,31 @@
     state.lightboxIndex = (state.lightboxIndex + 1) % state.lightboxSlides.length;
     updateLightbox();
   });
-  lightboxEl.addEventListener("click", (e) => {
-    if (e.target === lightboxEl || e.target.classList.contains("lightbox-body")) closeLightbox();
+  document.getElementById("lightboxBody").addEventListener("click", (e) => {
+    if (e.target === document.getElementById("lightboxBody")) closeLightbox();
   });
 
-  // ==================== TAB 3: INTERACTIVE BLESSING PLANNER ====================
+  // ==================== TAB 3: BLESSING PLANNER ====================
   function computeOptimalBuild(budget) {
-    // Follows exact Blessing Planner logic from video:
-    // Core whole chains first: Power 1-3 (3), Shop 1-4 (6), Power 4-7 (9), Resources 1-2 (2), Fortune 1-4 (6), Spells 1-4 (6)
-    // Then filler chains: Attack 1-7 (12), Discounts 1-2 (2), Attack 8 (6), Discounts 3-4 (4), Spells 5-7 (8), Resources 3-4 (4), Discounts 5-8 (12), Resources 5-8 (12), Spells 8 (6)
     const trackMap = Object.fromEntries(strategy.blessingTree.tracks.map((t) => [t.name, t.nodes]));
-    const picked = new Set(); // "Track:tier"
+    const picked = new Set();
     let used = 0;
 
     const chains = [
-      { track: "Power", tiers: [1, 2, 3], wholeOnly: true, core: true },
-      { track: "Shop", tiers: [1, 2, 3, 4], wholeOnly: true, core: true },
-      { track: "Power", tiers: [4, 5, 6, 7], wholeOnly: false, core: true },
-      { track: "Resources", tiers: [1, 2], wholeOnly: false, core: true },
-      { track: "Fortune", tiers: [1, 2, 3, 4], wholeOnly: true, core: true },
-      { track: "Spells", tiers: [1, 2, 3, 4], wholeOnly: true, core: true },
-      { track: "Attack", tiers: [1, 2, 3, 4, 5, 6, 7], wholeOnly: false, core: false },
-      { track: "Discounts", tiers: [1, 2], wholeOnly: false, core: false },
-      { track: "Attack", tiers: [8], wholeOnly: true, core: false },
-      { track: "Discounts", tiers: [3, 4], wholeOnly: false, core: false },
-      { track: "Resources", tiers: [3, 4], wholeOnly: false, core: false },
-      { track: "Spells", tiers: [5, 6, 7, 8], wholeOnly: false, core: false },
-      { track: "Discounts", tiers: [5, 6, 7, 8], wholeOnly: false, core: false },
-      { track: "Resources", tiers: [5, 6, 7, 8], wholeOnly: false, core: false },
+      { track: "Power", tiers: [1, 2, 3], wholeOnly: true },
+      { track: "Shop", tiers: [1, 2, 3, 4], wholeOnly: true },
+      { track: "Power", tiers: [4, 5, 6, 7], wholeOnly: false },
+      { track: "Resources", tiers: [1, 2], wholeOnly: false },
+      { track: "Fortune", tiers: [1, 2, 3, 4], wholeOnly: true },
+      { track: "Spells", tiers: [1, 2, 3, 4], wholeOnly: true },
+      { track: "Attack", tiers: [1, 2, 3, 4, 5, 6, 7], wholeOnly: false },
+      { track: "Discounts", tiers: [1, 2], wholeOnly: false },
+      { track: "Attack", tiers: [8], wholeOnly: true },
+      { track: "Discounts", tiers: [3, 4], wholeOnly: false },
+      { track: "Resources", tiers: [3, 4], wholeOnly: false },
+      { track: "Spells", tiers: [5, 6, 7, 8], wholeOnly: false },
+      { track: "Discounts", tiers: [5, 6, 7, 8], wholeOnly: false },
+      { track: "Resources", tiers: [5, 6, 7, 8], wholeOnly: false },
     ];
 
     for (const ch of chains) {
@@ -824,22 +929,18 @@
           if (used + c <= budget) {
             picked.add(`${ch.track}:${t}`);
             used += c;
-          } else {
-            break;
-          }
+          } else break;
         }
       }
     }
 
-    // Spend any 1-2 leftover filler points on safe tier-1/2 nodes if available (e.g. Resources 1-2 or Discounts 1-2)
-    const fallbackOrder = [
+    const fallback = [
       ["Resources", 1], ["Resources", 2], ["Attack", 1], ["Attack", 2], ["Attack", 3],
       ["Spells", 1], ["Spells", 2], ["Spells", 3], ["Discounts", 1], ["Discounts", 2], ["Discounts", 3],
     ];
-    for (const [tr, ti] of fallbackOrder) {
+    for (const [tr, ti] of fallback) {
       const key = `${tr}:${ti}`;
-      if (picked.has(key)) continue;
-      if (ti > 1 && !picked.has(`${tr}:${ti - 1}`)) continue;
+      if (picked.has(key) || (ti > 1 && !picked.has(`${tr}:${ti - 1}`))) continue;
       const c = trackMap[tr][ti - 1].cost;
       if (used + c <= budget) {
         picked.add(key);
@@ -847,65 +948,52 @@
       }
     }
 
-    // Interpolate WR gain from curve
     const curve = strategy.blessingTree.winRateCurve;
     let gain = 0;
-    if (used >= curve[curve.length - 1].points) {
-      gain = curve[curve.length - 1].gain;
-    } else {
+    if (used >= curve[curve.length - 1].points) gain = curve[curve.length - 1].gain;
+    else {
       for (let i = 0; i < curve.length - 1; i++) {
         const a = curve[i], b = curve[i + 1];
         if (used >= a.points && used <= b.points) {
-          const frac = (used - a.points) / (b.points - a.points || 1);
-          gain = a.gain + frac * (b.gain - a.gain);
+          gain = a.gain + ((used - a.points) / (b.points - a.points || 1)) * (b.gain - a.gain);
           break;
         }
       }
     }
 
-    // Summarize by track
     const summary = [];
     for (const tr of strategy.blessingTree.tracks) {
       const tiers = tr.nodes.filter((n) => picked.has(`${tr.name}:${n.tier}`)).map((n) => n.tier);
       if (tiers.length) {
         const pts = tiers.reduce((acc, ti) => acc + tr.nodes[ti - 1].cost, 0);
-        summary.push({ track: tr.name, range: tiers.length === 1 ? `1` : `1–${Math.max(...tiers)}`, pts });
+        summary.push({ track: tr.name, range: tiers.length === 1 ? "1" : `1–${Math.max(...tiers)}`, pts });
       }
     }
-
     return { picked, used, gain, summary };
   }
 
   function renderPlannerCurveSvg(currentPts) {
+    const c = themeColors();
     const curve = strategy.blessingTree.winRateCurve;
-    const W = 500, H = 165, padL = 42, padR = 18, padT = 16, padB = 28;
+    const W = 440, H = 145, padL = 38, padR = 14, padT = 14, padB = 24;
     const plotW = W - padL - padR, plotH = H - padT - padB;
-    const maxPts = 55, maxGain = 6;
-    const px = (p) => padL + (Math.min(p, maxPts) / maxPts) * plotW;
-    const py = (g) => padT + (1 - g / maxGain) * plotH;
-
-    const poly = curve.map((c) => `${px(c.points).toFixed(1)},${py(c.gain).toFixed(1)}`).join(" ");
-    const curX = px(currentPts);
+    const px = (p) => padL + (Math.min(p, 55) / 55) * plotW;
+    const py = (g) => padT + (1 - g / 6) * plotH;
+    const poly = curve.map((d) => `${px(d.points).toFixed(1)},${py(d.gain).toFixed(1)}`).join(" ");
 
     return `
-      <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+      <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block" xmlns="http://www.w3.org/2000/svg">
         ${[0, 2, 4, 6]
           .map(
-            (g) => `<line x1="${padL}" y1="${py(g)}" x2="${W - padR}" y2="${py(g)}" stroke="#25314d" stroke-dasharray="3,3" />
-                    <text x="${padL - 7}" y="${py(g) + 4}" text-anchor="end" fill="#6e7da0" font-size="10" font-family="monospace">+${g}%</text>`
+            (g) => `<line x1="${padL}" y1="${py(g)}" x2="${W - padR}" y2="${py(g)}" stroke="${c.grid}" />
+                    <text x="${padL - 7}" y="${py(g) + 3.5}" text-anchor="end" fill="${c.muted}" font-size="10" font-family="JetBrains Mono, monospace">+${g}%</text>`
           )
           .join("")}
-        <line x1="${curX}" y1="${padT}" x2="${curX}" y2="${padT + plotH}" stroke="#f4b942" stroke-width="1.5" stroke-dasharray="4,3" />
-        <polyline points="${poly}" fill="none" stroke="#38bdf8" stroke-width="2.5" />
-        ${curve
-          .map(
-            (c) => `<circle cx="${px(c.points)}" cy="${py(c.gain)}" r="3.8" fill="${c.points <= currentPts ? "#f4b942" : "#38bdf8"}" />`
-          )
-          .join("")}
+        <line x1="${px(currentPts)}" y1="${padT}" x2="${px(currentPts)}" y2="${padT + plotH}" stroke="${c.pos}" stroke-width="1.2" stroke-dasharray="3,3" />
+        <polyline points="${poly}" fill="none" stroke="${c.line}" stroke-width="1.8" />
+        ${curve.map((d) => `<circle cx="${px(d.points)}" cy="${py(d.gain)}" r="3" fill="${d.points <= currentPts ? c.pos : c.line}" />`).join("")}
         ${[0, 10, 20, 32, 50]
-          .map(
-            (p) => `<text x="${px(p)}" y="${H - 8}" text-anchor="middle" fill="#9aa8c7" font-size="10" font-family="monospace">${p} pts</text>`
-          )
+          .map((p) => `<text x="${px(p)}" y="${H - 6}" text-anchor="middle" fill="${c.muted}" font-size="10" font-family="JetBrains Mono, monospace">${p}</text>`)
           .join("")}
       </svg>`;
   }
@@ -917,54 +1005,57 @@
 
     const presets = [3, 9, 18, 20, 26, 32, 46, 50];
     document.getElementById("pointPresets").innerHTML = presets
-      .map((p) => `<button class="preset-chip ${budget === p ? "active" : ""}" data-pts="${p}">${p} pts</button>`)
+      .map(
+        (p) =>
+          `<button class="px-2 py-0.5 rounded font-mono text-[11.5px] border transition-colors cursor-pointer ${
+            budget === p
+              ? "bg-[var(--solid-bg)] text-[var(--solid-fg)] border-[var(--solid-bg)]"
+              : "bg-[var(--bg-elev)] text-[var(--fg-muted)] border-[var(--border)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+          }" data-pts="${p}">${p}</button>`
+      )
       .join("");
 
     const { picked, used, gain, summary } = computeOptimalBuild(budget);
-
     document.getElementById("plannerWrGain").textContent = `+${gain.toFixed(1)}%`;
     document.getElementById("plannerWarningNote").textContent = strategy.blessingTree.avoidWarning;
     document.getElementById("plannerCurveMount").innerHTML = renderPlannerCurveSvg(budget);
 
     document.getElementById("plannerSummary").innerHTML = summary.length
-      ? `<div><strong>Buy (${used} of ${budget} pts used):</strong></div>
-         <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">
-           ${summary.map((s) => `<span class="badge badge-cyan">${esc(s.track)} ${esc(s.range)} (${s.pts} pts)</span>`).join("")}
+      ? `<div class="text-[var(--fg-dim)] mb-1.5 font-mono text-[11.5px]">BUY · ${used}/${budget} PTS USED</div>
+         <div class="flex flex-wrap gap-1.5">
+           ${summary.map((s) => `<span class="tag-muted !text-[var(--fg)]">${esc(s.track)} ${esc(s.range)} <span class="text-[var(--fg-dim)] ml-1">${s.pts}p</span></span>`).join("")}
          </div>
-         ${budget - used > 0 ? `<div class="muted" style="margin-top:8px;font-size:12px">${budget - used} unspent pts (remaining nodes are traps or wait until next whole chain fits).</div>` : ""}`
-      : `<div class="muted">Move the slider above 0 points to generate your optimal build.</div>`;
+         ${budget - used > 0 ? `<div class="text-[11.5px] text-[var(--fg-dim)] mt-2">${budget - used} unspent (remaining nodes are traps or waiting for a whole chain).</div>` : ""}`
+      : `<div class="text-[var(--fg-dim)]">Drag the slider above 0 points to see your optimal build.</div>`;
 
-    // Render 8x8 Blessing Tree
-    const cols = ["", "1 (1pt)", "2 (1pt)", "3 (1pt)", "4 (3pts)", "5 (2pts)", "6 (2/4pts)", "7 (2pts)", "8 (6pts)"];
-    let gridHtml = cols.map((c) => `<div class="bt-col-head">${esc(c)}</div>`).join("");
+    const cols = ["", "1 · 1p", "2 · 1p", "3 · 1p", "4 · 3p", "5 · 2p", "6 · 2/4p", "7 · 2p", "8 · 6p"];
+    let html = cols.map((c) => `<div class="text-center font-mono text-[10.5px] text-[var(--fg-dim)] py-1">${esc(c)}</div>`).join("");
 
     for (const tr of strategy.blessingTree.tracks) {
-      gridHtml += `<div class="bt-row-label">${esc(tr.name)}</div>`;
+      html += `<div class="flex items-center text-[12px] font-medium text-[var(--fg)]">${esc(tr.name)}</div>`;
       for (const n of tr.nodes) {
         const isPicked = picked.has(`${tr.name}:${n.tier}`);
         const cls = isPicked ? "bt-cell picked" : n.bad ? "bt-cell bad" : "bt-cell";
-        gridHtml += `
-          <div class="${cls}" title="${esc(tr.name)} ${n.tier}: ${esc(n.name)} (${n.cost} pt${n.cost > 1 ? "s" : ""})${n.bad ? " — AVOID (loses games on average)" : ""}">
-            <div class="bt-cell-name">${esc(n.name)}</div>
-            <div class="bt-cell-cost">${n.cost} pt${n.cost > 1 ? "s" : ""}${n.bad ? " · AVOID" : ""}</div>
+        html += `
+          <div class="${cls}" title="${esc(tr.name)} ${n.tier}: ${esc(n.name)} (${n.cost}p)${n.bad ? " — AVOID" : ""}">
+            <div class="bt-name text-[11px] font-medium leading-tight">${esc(n.name)}</div>
+            <div class="bt-cost text-[10px] font-mono text-[var(--fg-dim)] mt-1">${n.cost}p${n.bad ? " · avoid" : ""}</div>
           </div>`;
       }
     }
-    document.getElementById("blessingTreeGrid").innerHTML = gridHtml;
+    document.getElementById("blessingTreeGrid").innerHTML = html;
 
-    // Render Priority Steps
     document.getElementById("priorityStepsGrid").innerHTML = strategy.blessingTree.prioritySteps
       .map((st) => {
         const reached = budget >= st.cumulative;
         return `
-        <div class="prio-card ${reached ? "reached" : ""}">
-          <div class="prio-top">
-            <span class="badge ${reached ? "badge-gold" : "badge-muted"}">PRIO ${st.step}</span>
-            <span class="mono pos" style="font-weight:700">${esc(st.wrGain)} WR</span>
+        <div class="panel p-3.5 ${reached ? "!border-[var(--border-strong)]" : "opacity-75"}">
+          <div class="flex items-center justify-between mb-1.5 font-mono text-[11px]">
+            <span class="${reached ? "text-[var(--fg)] font-semibold" : "text-[var(--fg-dim)]"}">0${st.step} · ${st.cumulative} pts</span>
+            <span class="txt-pos">${esc(st.wrGain)}</span>
           </div>
-          <div style="font-weight:700;font-size:15px;margin-bottom:3px">${esc(st.label)}</div>
-          <div class="muted mono" style="font-size:11.5px;margin-bottom:6px">Cost: ${st.cost} pts · Cumulative: ${st.cumulative} pts</div>
-          <div class="muted" style="font-size:12.5px">${esc(st.why)}</div>
+          <div class="text-[13.5px] font-medium text-[var(--fg)] mb-1">${esc(st.label)} <span class="font-mono text-[11.5px] text-[var(--fg-dim)]">(${st.cost}p)</span></div>
+          <p class="text-[12px] text-[var(--fg-muted)] leading-relaxed">${esc(st.why)}</p>
         </div>`;
       })
       .join("");
@@ -981,7 +1072,7 @@
     renderBlessings();
   });
 
-  // ==================== TAB 4: CROSS-HERO SOUVENIR & NPC EXPLORER ====================
+  // ==================== TAB 4: EXPLORER ====================
   function renderExplorer() {
     const mode = state.explorerMode;
     const ctrl = document.getElementById("explorerControls");
@@ -990,57 +1081,53 @@
     if (mode === "npcs") {
       const npcNames = Object.keys(heroes[0].npcs);
       ctrl.innerHTML = `
-        <label style="font-weight:600">Select Event NPC:</label>
-        <select id="expNpcSelect" class="select">
+        <label class="text-[12.5px] text-[var(--fg-muted)]">NPC</label>
+        <select id="expNpcSelect" class="h-8 px-2.5 text-[12.5px] bg-[var(--bg-elev)] border border-[var(--border)] rounded-md text-[var(--fg)]">
           ${npcNames.map((n) => `<option value="${esc(n)}" ${n === state.explorerNpc ? "selected" : ""}>${esc(n)}</option>`).join("")}
         </select>
-        <span class="muted" style="font-size:12px">Compare every hero's optimal choice at <strong>${esc(state.explorerNpc)}</strong></span>`;
+        <span class="text-[12px] text-[var(--fg-dim)]">31-hero decision matrix</span>`;
       document.getElementById("expNpcSelect").addEventListener("change", (e) => {
         state.explorerNpc = e.target.value;
         renderExplorer();
       });
 
-      const rows = heroes.map((h) => ({ hero: h, opts: h.npcs[state.explorerNpc] || [] }));
       out.innerHTML = `
-        <div class="card">
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Hero</th><th class="num">Hero WR</th><th>NPC Options &amp; Verdicts (${esc(state.explorerNpc)})</th></tr></thead>
-              <tbody>
-                ${rows
-                  .map(
-                    (r) => `
-                  <tr class="clickable" data-hero="${esc(r.hero.slug)}">
-                    <td>
-                      <div class="hero-cell">
-                        <img class="portrait-xs" src="${esc(r.hero.portrait)}" alt="${esc(r.hero.name)}" loading="lazy" />
-                        <span>${esc(r.hero.name)}</span>
-                      </div>
-                    </td>
-                    <td class="num">${pctHtml(r.hero.winRate)}</td>
-                    <td>
-                      <div style="display:flex;flex-wrap:wrap;gap:8px">
-                        ${r.opts.map((o) => `<span>${esc(o.option)}: ${verdictBadge(o.verdict, o.delta)}</span>`).join("")}
-                      </div>
-                    </td>
-                  </tr>`
-                  )
-                  .join("")}
-              </tbody>
-            </table>
-          </div>
+        <div class="overflow-x-auto">
+          <table class="min-table">
+            <thead><tr><th>Hero</th><th class="num">WR</th><th>${esc(state.explorerNpc)} Choices</th></tr></thead>
+            <tbody>
+              ${heroes
+                .map(
+                  (h) => `
+                <tr class="clickable" data-hero="${esc(h.slug)}">
+                  <td>
+                    <div class="flex items-center gap-2 whitespace-nowrap">
+                      <img class="w-9 h-5 rounded-[3px] object-cover border border-[var(--border)] shrink-0" src="${esc(h.portrait)}" alt="" loading="lazy" />
+                      <span class="font-medium text-[var(--fg)]">${esc(h.name)}</span>
+                    </div>
+                  </td>
+                  <td class="num">${pctHtml(h.winRate)}</td>
+                  <td>
+                    <div class="flex flex-wrap gap-2">
+                      ${(h.npcs[state.explorerNpc] || []).map((o) => `<span class="inline-flex items-center gap-1.5 text-[12px] text-[var(--fg-muted)]">${esc(o.option)} ${verdictTag(o.verdict, o.delta)}</span>`).join("")}
+                    </div>
+                  </td>
+                </tr>`
+                )
+                .join("")}
+            </tbody>
+          </table>
         </div>`;
     } else {
-      const placeholder =
+      const ph =
         mode === "souvenirs"
-          ? "Search starting souvenir (e.g. Chaotic Sacrifice, Phoenix Ash, Ball of Light)..."
+          ? "Filter souvenir, hero, or augment..."
           : mode === "pairs"
-          ? "Search souvenir pair (e.g. Katana, Snowball, Scythe)..."
-          : "Search augment or ability (e.g. Flak Cannon, Maximum Targets, Level)...";
-
+          ? "Filter souvenir pair or hero..."
+          : "Filter augment, ability, or hero...";
       ctrl.innerHTML = `
-        <input type="search" id="expSearchInput" class="input" style="max-width:440px" value="${esc(state.explorerQuery)}" placeholder="${placeholder}" />
-        <span class="muted" style="font-size:12px" id="expCountLabel"></span>`;
+        <input type="search" id="expSearchInput" value="${esc(state.explorerQuery)}" placeholder="${ph}" class="h-8 w-full max-w-sm px-2.5 text-[12.5px] bg-[var(--bg-elev)] border border-[var(--border)] rounded-md text-[var(--fg)] placeholder:text-[var(--fg-dim)] focus:outline-none focus:border-[var(--border-strong)]" />
+        <span id="expCountLabel" class="text-[12px] font-mono text-[var(--fg-dim)]"></span>`;
       document.getElementById("expSearchInput").addEventListener("input", (e) => {
         state.explorerQuery = e.target.value;
         renderExplorerTableOnly();
@@ -1070,167 +1157,157 @@
         }
       }
       rows.sort((a, b) => (b.overall || 0) - (a.overall || 0) || (b.overallDelta || 0) - (a.overallDelta || 0));
-      lbl.textContent = `Showing ${Math.min(rows.length, 120)} of ${rows.length} hero–souvenir entries`;
+      lbl.textContent = `${Math.min(rows.length, 120)} / ${rows.length} rows`;
       out.innerHTML = `
-        <div class="card">
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Hero</th><th>Starting Souvenir</th><th class="num">Rank</th><th class="num">Runs</th><th class="num">Overall WR</th><th class="num">Δ</th><th class="num">Harlequin+</th><th>Augment to Chase</th></tr></thead>
-              <tbody>
-                ${rows
-                  .slice(0, 120)
-                  .map(
-                    (r) => `
-                  <tr class="clickable" data-hero="${esc(r.hero.slug)}">
-                    <td><div class="hero-cell"><img class="portrait-xs" src="${esc(r.hero.portrait)}" alt="${esc(r.hero.name)}" loading="lazy" /><span>${esc(r.hero.name)}</span></div></td>
-                    <td><strong>${esc(r.name)}</strong></td>
-                    <td class="num muted">#${r.rank}</td>
-                    <td class="num muted">${r.runs.toLocaleString()}</td>
-                    <td class="num">${pctHtml(r.overall)}</td>
-                    <td class="num">${deltaHtml(r.overallDelta)}</td>
-                    <td class="num">${pctHtml(r.harlequin)}</td>
-                    <td>${r.augmentToChase ? `<span class="badge badge-cyan">${esc(r.augmentToChase)}</span>` : "—"}</td>
-                  </tr>`
-                  )
-                  .join("")}
-              </tbody>
-            </table>
-          </div>
+        <div class="overflow-x-auto">
+          <table class="min-table">
+            <thead><tr><th>Hero</th><th>Starting Souvenir</th><th class="num">#</th><th class="num">Runs</th><th class="num">All</th><th class="num">Δ</th><th class="num">H+</th><th>Augment to Chase</th></tr></thead>
+            <tbody>
+              ${rows
+                .slice(0, 120)
+                .map(
+                  (r) => `
+                <tr class="clickable" data-hero="${esc(r.hero.slug)}">
+                  <td><div class="flex items-center gap-2 whitespace-nowrap"><img class="w-8 h-4.5 rounded-[3px] object-cover border border-[var(--border)] shrink-0" src="${esc(r.hero.portrait)}" alt="" loading="lazy" /><span class="font-medium text-[var(--fg)]">${esc(r.hero.name)}</span></div></td>
+                  <td class="text-[var(--fg)] font-medium">${esc(r.name)}</td>
+                  <td class="num text-[var(--fg-dim)]">${r.rank}</td>
+                  <td class="num text-[var(--fg-dim)]">${r.runs.toLocaleString()}</td>
+                  <td class="num">${pctHtml(r.overall)}</td>
+                  <td class="num">${deltaHtml(r.overallDelta)}</td>
+                  <td class="num">${pctHtml(r.harlequin)}</td>
+                  <td>${r.augmentToChase ? `<span class="tag-muted">${esc(r.augmentToChase)}</span>` : "—"}</td>
+                </tr>`
+                )
+                .join("")}
+            </tbody>
+          </table>
         </div>`;
     } else if (mode === "pairs") {
       let rows = [];
       for (const h of heroes) {
         for (const p of h.topSouvenirPairs) {
-          const combo = `${p.souvenir1} + ${p.souvenir2}`;
-          if (!q || combo.toLowerCase().includes(q) || h.name.toLowerCase().includes(q)) {
-            rows.push({ hero: h, ...p });
-          }
+          if (!q || `${p.souvenir1} ${p.souvenir2}`.toLowerCase().includes(q) || h.name.toLowerCase().includes(q)) rows.push({ hero: h, ...p });
         }
       }
       rows.sort((a, b) => (b.overall || 0) - (a.overall || 0));
-      lbl.textContent = `Showing ${rows.length} top souvenir pairs across 31 heroes`;
+      lbl.textContent = `${rows.length} pairs`;
       out.innerHTML = `
-        <div class="card">
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Hero</th><th>Souvenir Pair</th><th class="num">Overall WR</th><th class="num">Harlequin+ WR</th><th class="num">Peak Dmg</th><th class="num">Median Dmg</th></tr></thead>
-              <tbody>
-                ${rows
-                  .map(
-                    (r) => `
-                  <tr class="clickable" data-hero="${esc(r.hero.slug)}">
-                    <td><div class="hero-cell"><img class="portrait-xs" src="${esc(r.hero.portrait)}" alt="${esc(r.hero.name)}" loading="lazy" /><span>${esc(r.hero.name)}</span></div></td>
-                    <td><strong>${esc(r.souvenir1)}</strong> + <strong>${esc(r.souvenir2)}</strong></td>
-                    <td class="num">${pctHtml(r.overall)}</td>
-                    <td class="num">${pctHtml(r.harlequin)}</td>
-                    <td class="num mono">${esc(r.peakDmg)}</td>
-                    <td class="num mono muted">${esc(r.medianDmg)}</td>
-                  </tr>`
-                  )
-                  .join("")}
-              </tbody>
-            </table>
-          </div>
+        <div class="overflow-x-auto">
+          <table class="min-table">
+            <thead><tr><th>Hero</th><th>Souvenir Pair</th><th class="num">All</th><th class="num">H+</th><th class="num">Peak</th><th class="num">Median</th></tr></thead>
+            <tbody>
+              ${rows
+                .map(
+                  (r) => `
+                <tr class="clickable" data-hero="${esc(r.hero.slug)}">
+                  <td><div class="flex items-center gap-2 whitespace-nowrap"><img class="w-8 h-4.5 rounded-[3px] object-cover border border-[var(--border)] shrink-0" src="${esc(r.hero.portrait)}" alt="" loading="lazy" /><span class="font-medium text-[var(--fg)]">${esc(r.hero.name)}</span></div></td>
+                  <td><span class="font-medium text-[var(--fg)]">${esc(r.souvenir1)}</span> <span class="text-[var(--fg-dim)]">+</span> ${esc(r.souvenir2)}</td>
+                  <td class="num">${pctHtml(r.overall)}</td>
+                  <td class="num">${pctHtml(r.harlequin)}</td>
+                  <td class="num font-mono text-[var(--fg)]">${esc(r.peakDmg)}</td>
+                  <td class="num font-mono text-[var(--fg-dim)]">${esc(r.medianDmg)}</td>
+                </tr>`
+                )
+                .join("")}
+            </tbody>
+          </table>
         </div>`;
-    } else if (mode === "augments") {
+    } else {
       let rows = [];
       for (const h of heroes) {
         for (const a of h.topAugments) {
-          if (!q || a.name.toLowerCase().includes(q) || a.ability.toLowerCase().includes(q) || h.name.toLowerCase().includes(q)) {
-            rows.push({ hero: h, ...a });
-          }
+          if (!q || a.name.toLowerCase().includes(q) || a.ability.toLowerCase().includes(q) || h.name.toLowerCase().includes(q)) rows.push({ hero: h, ...a });
         }
       }
       rows.sort((a, b) => (b.overall || 0) - (a.overall || 0));
-      lbl.textContent = `Showing ${rows.length} top augments across 31 heroes`;
+      lbl.textContent = `${rows.length} augments`;
       out.innerHTML = `
-        <div class="card">
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Hero</th><th>Augment</th><th>Ability</th><th class="num">Overall WR</th><th class="num">Harlequin+ WR</th><th class="num">Picked</th></tr></thead>
-              <tbody>
-                ${rows
-                  .map(
-                    (r) => `
-                  <tr class="clickable" data-hero="${esc(r.hero.slug)}">
-                    <td><div class="hero-cell"><img class="portrait-xs" src="${esc(r.hero.portrait)}" alt="${esc(r.hero.name)}" loading="lazy" /><span>${esc(r.hero.name)}</span></div></td>
-                    <td><strong>${esc(r.name)}</strong></td>
-                    <td class="muted">${esc(r.ability)}</td>
-                    <td class="num">${pctHtml(r.overall)}</td>
-                    <td class="num">${pctHtml(r.harlequin)}</td>
-                    <td class="num mono muted">${esc(r.picked)}</td>
-                  </tr>`
-                  )
-                  .join("")}
-              </tbody>
-            </table>
-          </div>
+        <div class="overflow-x-auto">
+          <table class="min-table">
+            <thead><tr><th>Hero</th><th>Augment</th><th>Ability</th><th class="num">All</th><th class="num">H+</th><th class="num">Picked</th></tr></thead>
+            <tbody>
+              ${rows
+                .map(
+                  (r) => `
+                <tr class="clickable" data-hero="${esc(r.hero.slug)}">
+                  <td><div class="flex items-center gap-2 whitespace-nowrap"><img class="w-8 h-4.5 rounded-[3px] object-cover border border-[var(--border)] shrink-0" src="${esc(r.hero.portrait)}" alt="" loading="lazy" /><span class="font-medium text-[var(--fg)]">${esc(r.hero.name)}</span></div></td>
+                  <td class="font-medium text-[var(--fg)]">${esc(r.name)}</td>
+                  <td class="text-[var(--fg-dim)]">${esc(r.ability)}</td>
+                  <td class="num">${pctHtml(r.overall)}</td>
+                  <td class="num">${pctHtml(r.harlequin)}</td>
+                  <td class="num font-mono text-[var(--fg-dim)]">${esc(r.picked)}</td>
+                </tr>`
+                )
+                .join("")}
+            </tbody>
+          </table>
         </div>`;
     }
   }
 
   document.getElementById("explorerModeToggle").addEventListener("click", (e) => {
-    const b = e.target.closest(".seg-btn");
+    const b = e.target.closest(".seg-item");
     if (!b) return;
     state.explorerMode = b.dataset.mode;
-    document.querySelectorAll("#explorerModeToggle .seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+    document.querySelectorAll("#explorerModeToggle .seg-item").forEach((x) => x.classList.toggle("active", x === b));
     renderExplorer();
   });
 
   // ==================== TAB 5: STRATEGY & MECHANICS ====================
-  function renderBarChartSvg(items, { valueKey, labelKey, maxVal, suffix = "", colorFn, height = 210 }) {
-    const W = 680, H = height, padL = 36, padR = 14, padT = 26, padB = 34;
+  function renderBarSvg(items, { valueKey, labelKey, maxVal, suffix = "", hiFn, height = 185 }) {
+    const c = themeColors();
+    const W = 640, H = height, padL = 24, padR = 10, padT = 22, padB = 28;
     const plotW = W - padL - padR, plotH = H - padT - padB;
-    const barGap = 12;
-    const barW = Math.max(20, (plotW - barGap * (items.length - 1)) / items.length);
+    const gap = 10;
+    const bw = Math.max(18, (plotW - gap * (items.length - 1)) / items.length);
 
-    const bars = items
-      .map((it, i) => {
-        const v = it[valueKey];
-        const x = padL + i * (barW + barGap);
-        const h = (v / maxVal) * plotH;
-        const y = padT + plotH - h;
-        const fill = colorFn ? colorFn(it, i) : "#38bdf8";
-        return `
-          <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, h).toFixed(1)}" rx="4" fill="${fill}" />
-          <text x="${(x + barW / 2).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" fill="#edf2ff" font-size="11" font-weight="700" font-family="monospace">${v}${suffix}</text>
-          <text x="${(x + barW / 2).toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#9aa8c7" font-size="10.5">${esc(it[labelKey])}</text>`;
-      })
-      .join("");
-
-    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
-      <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#36476d" />
-      ${bars}
-    </svg>`;
+    return `
+      <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block" xmlns="http://www.w3.org/2000/svg">
+        <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="${c.axis}" />
+        ${items
+          .map((it, i) => {
+            const v = it[valueKey];
+            const x = padL + i * (bw + gap);
+            const h = (v / maxVal) * plotH;
+            const y = padT + plotH - h;
+            const fill = hiFn && hiFn(it, i) ? c.barHi : c.bar;
+            return `
+              <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(2, h).toFixed(1)}" rx="3" fill="${fill}" />
+              <text x="${(x + bw / 2).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" fill="${c.fg}" font-size="10.5" font-family="JetBrains Mono, monospace">${v}${suffix}</text>
+              <text x="${(x + bw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="${c.muted}" font-size="10">${esc(it[labelKey])}</text>`;
+          })
+          .join("")}
+      </svg>`;
   }
 
   function renderSpareLivesSvg() {
+    const c = themeColors();
     const pts = strategy.spareLivesAndEncore.survivalBySpareLives;
-    const W = 740, H = 250, padL = 46, padR = 26, padT = 20, padB = 36;
+    const W = 720, H = 225, padL = 42, padR = 34, padT = 18, padB = 30;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const px = (l) => padL + (l / 6) * plotW;
     const py = (p) => padT + (1 - p / 100) * plotH;
 
-    const line = (key, color) => {
+    const line = (key, stroke, dashed = false) => {
       const poly = pts.map((d) => `${px(d.lives)},${py(d[key])}`).join(" ");
-      const dots = pts.map((d) => `<circle cx="${px(d.lives)}" cy="${py(d[key])}" r="4" fill="${color}" />`).join("");
-      return `<polyline points="${poly}" fill="none" stroke="${color}" stroke-width="2.6" />${dots}`;
+      const dots = pts.map((d) => `<circle cx="${px(d.lives)}" cy="${py(d[key])}" r="3.2" fill="${stroke}" />`).join("");
+      return `<polyline points="${poly}" fill="none" stroke="${stroke}" stroke-width="2" ${dashed ? 'stroke-dasharray="4,3"' : ""} />${dots}`;
     };
 
     return `
-      <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
-        <rect x="${px(0)}" y="${padT}" width="${px(4) - px(0)}" height="${plotH}" fill="rgba(248,113,113,0.12)" />
-        <text x="${px(2.4)}" y="${py(27)}" text-anchor="middle" fill="#fca5a5" font-size="12.5" font-weight="700">Encore &lt;5 Lives = 90%+ Loss Rate</text>
+      <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block" xmlns="http://www.w3.org/2000/svg">
+        <rect x="${px(0)}" y="${padT}" width="${px(4) - px(0)}" height="${plotH}" fill="rgba(248,113,113,0.08)" />
+        <text x="${px(2.4)}" y="${py(27)}" text-anchor="middle" fill="${c.neg}" font-size="11.5" font-family="JetBrains Mono, monospace">Encore &lt;5 lives = 90%+ loss rate</text>
         ${[0, 20, 40, 60, 80, 100]
           .map(
-            (g) => `<line x1="${padL}" y1="${py(g)}" x2="${W - padR}" y2="${py(g)}" stroke="#25314d" stroke-dasharray="3,3" />
-                    <text x="${padL - 8}" y="${py(g) + 4}" text-anchor="end" fill="#6e7da0" font-size="10.5" font-family="monospace">${g}%</text>`
+            (g) => `<line x1="${padL}" y1="${py(g)}" x2="${W - padR}" y2="${py(g)}" stroke="${c.grid}" />
+                    <text x="${padL - 8}" y="${py(g) + 3.5}" text-anchor="end" fill="${c.muted}" font-size="10" font-family="JetBrains Mono, monospace">${g}%</text>`
           )
           .join("")}
-        ${line("boss1", "#38bdf8")}
-        ${line("boss2", "#a78bfa")}
-        ${line("encore", "#f87171")}
-        ${pts.map((d) => `<text x="${px(d.lives)}" y="${H - 10}" text-anchor="middle" fill="${d.lives < 5 ? "#f4b942" : "#9aa8c7"}" font-size="11" font-family="monospace">${d.lives} ${d.lives === 1 ? "life" : "lives"}</text>`).join("")}
+        ${line("boss1", c.line, false)}
+        ${line("boss2", c.muted, true)}
+        ${line("encore", c.neg, false)}
+        ${pts.map((d) => `<text x="${px(d.lives)}" y="${H - 8}" text-anchor="middle" fill="${d.lives < 5 ? c.fg : c.muted}" font-size="10.5" font-family="JetBrains Mono, monospace">${d.lives} ${d.lives === 1 ? "life" : "lives"}</text>`).join("")}
       </svg>`;
   }
 
@@ -1239,170 +1316,143 @@
     const reg = strategy.playerSkillAndRegression;
     const lk = strategy.luckAndEldritch;
     const rr = strategy.rerolls;
-    const dv = strategy.deathValue;
     const sl = strategy.spareLivesAndEncore;
 
-    const mount = document.getElementById("strategyContent");
-    mount.innerHTML = `
-      <!-- 1. DIFFICULTY & BOSS SCALING -->
+    document.getElementById("strategyContent").innerHTML = `
+      <!-- 1. SCALING -->
       <div class="strat-section" id="sec-scaling">
-        <div class="two-col">
-          <div class="card">
-            <div class="card-head">
-              <h3>Normal Enemy HP vs Clown (Linear Scaling)</h3>
-              <span class="badge badge-gold">+9%/tier → +3%/Insanity</span>
+        <h2 class="text-[14px] font-semibold mb-3">1 · Difficulty &amp; Boss Scaling</h2>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+          <div class="panel p-4">
+            <div class="flex items-baseline justify-between mb-2">
+              <div class="text-[13px] font-medium">Normal Enemy HP vs Clown</div>
+              <span class="font-mono text-[11px] text-[var(--fg-dim)]">linear +3%/Insanity</span>
             </div>
-            <div class="chart-box">
-              ${renderBarChartSvg(ds.normalEnemyHp, {
-                valueKey: "bonusPct",
-                labelKey: "tier",
-                maxVal: 60,
-                suffix: "%",
-                colorFn: (d) => (d.tier.startsWith("Insanity") ? "#f4b942" : "#38bdf8"),
-              })}
-            </div>
-            <div class="callout">${esc(ds.enemyDamageNote)}</div>
+            ${renderBarSvg(ds.normalEnemyHp, { valueKey: "bonusPct", labelKey: "tier", maxVal: 58, suffix: "%", hiFn: (d) => d.tier.startsWith("Insanity") })}
+            <p class="text-[12px] text-[var(--fg-muted)] mt-2.5">${esc(ds.enemyDamageNote)}</p>
           </div>
 
-          <div class="card">
-            <div class="card-head">
-              <h3>Automaton Boss HP Gain per Insanity Tier</h3>
-              <span class="badge badge-cyan">Post Dec 17 Patch (~6%/tier)</span>
+          <div class="panel p-4">
+            <div class="flex items-baseline justify-between mb-2">
+              <div class="text-[13px] font-medium">Automaton Boss HP / Insanity Tier</div>
+              <span class="font-mono text-[11px] text-[var(--fg-dim)]">~6%/tier post Dec 17</span>
             </div>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead><tr><th>Boss</th><th>Round</th><th class="num">+HP / Insanity Tier</th><th class="num">Clear Rate (All Heroes)</th></tr></thead>
-                <tbody>
-                  ${ds.bossScaling.bosses
-                    .map(
-                      (b) => `
-                    <tr>
-                      <td><strong>${esc(b.name)}</strong></td>
-                      <td class="muted">${esc(b.act)}</td>
-                      <td class="num mono" style="color:var(--gold)">+${b.hpPerInsanity.toLocaleString()}</td>
-                      <td class="num mono">${b.clearRateAllHeroes.toFixed(1)}%</td>
-                    </tr>`
-                    )
-                    .join("")}
-                </tbody>
-              </table>
-            </div>
-            <p class="small-note">${esc(ds.bossScaling.note)}</p>
+            <table class="min-table">
+              <thead><tr><th>Boss</th><th>Round</th><th class="num">+HP / Tier</th><th class="num">Clear Rate</th></tr></thead>
+              <tbody>
+                ${ds.bossScaling.bosses
+                  .map(
+                    (b) => `<tr><td class="font-medium text-[var(--fg)]">${esc(b.name)}</td><td class="text-[var(--fg-dim)]">${esc(b.act)}</td><td class="num font-mono text-[var(--fg)]">+${b.hpPerInsanity.toLocaleString()}</td><td class="num font-mono text-[var(--fg-muted)]">${b.clearRateAllHeroes.toFixed(1)}%</td></tr>`
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+            <p class="text-[11.5px] text-[var(--fg-dim)] mt-2.5">${esc(ds.bossScaling.note)}</p>
           </div>
         </div>
 
-        <div class="two-col">
-          <div class="card">
-            <div class="card-head"><h3>Eldritch Enemies per Run</h3><span class="badge badge-muted">Optional — Can Be Avoided</span></div>
-            <div class="chart-box">
-              ${renderBarChartSvg(ds.eldritchEnemiesPerRun, {
-                valueKey: "count",
-                labelKey: "tier",
-                maxVal: 18,
-                colorFn: (d) => (d.tier === "Puppet King" ? "#f4b942" : "#64748b"),
-              })}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="panel p-4">
+            <div class="flex items-baseline justify-between mb-2">
+              <div class="text-[13px] font-medium">Eldritch Enemies per Run</div>
+              <span class="font-mono text-[11px] text-[var(--fg-dim)]">optional · skippable</span>
             </div>
-            <p class="small-note">${esc(ds.eldritchNote)}</p>
+            ${renderBarSvg(ds.eldritchEnemiesPerRun, { valueKey: "count", labelKey: "tier", maxVal: 18, hiFn: (d) => d.tier === "Puppet King" })}
+            <p class="text-[11.5px] text-[var(--fg-dim)] mt-2">${esc(ds.eldritchNote)}</p>
           </div>
 
-          <div class="card">
-            <div class="card-head"><h3>Shop Offers With an Eldritch Augment</h3><span class="badge badge-cyan">Flat ~27.4% From Jester+</span></div>
-            <div class="chart-box">
-              ${renderBarChartSvg(ds.eldritchShopOfferPct, {
-                valueKey: "pct",
-                labelKey: "tier",
-                maxVal: 32,
-                suffix: "%",
-                colorFn: (d) => (d.tier === "Jester" ? "#f4b942" : "#38bdf8"),
-              })}
+          <div class="panel p-4">
+            <div class="flex items-baseline justify-between mb-2">
+              <div class="text-[13px] font-medium">Shop Offers With Eldritch Augment</div>
+              <span class="font-mono text-[11px] text-[var(--fg-dim)]">flat ~27.4% from Jester+</span>
             </div>
-            <div class="callout callout-good">${esc(ds.summary)}</div>
+            ${renderBarSvg(ds.eldritchShopOfferPct, { valueKey: "pct", labelKey: "tier", maxVal: 32, suffix: "%", hiFn: (d) => d.tier === "Jester" })}
+            <p class="text-[11.5px] text-[var(--fg-muted)] mt-2">${esc(ds.summary)}</p>
           </div>
         </div>
       </div>
 
-      <!-- 2. SKILL VS UPGRADES REGRESSION -->
-      <div class="strat-section" id="sec-regression">
-        <div class="two-col">
-          <div class="card">
-            <div class="card-head"><h3>Who Plays Each Difficulty? (Selection Bias)</h3></div>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead><tr><th>Difficulty</th><th class="num">Raw Win Rate</th><th>Avg Dota Rank</th><th class="num">Avg Upgrade Pts</th></tr></thead>
-                <tbody>
-                  ${reg.byDifficulty
-                    .map(
-                      (d) => `
-                    <tr>
-                      <td><strong>${esc(d.tier)}</strong></td>
-                      <td class="num mono">${d.rawWinRate.toFixed(1)}%</td>
-                      <td>${esc(d.avgRank)}</td>
-                      <td class="num mono" style="color:var(--gold)">${d.avgUpgradePoints.toFixed(1)}</td>
-                    </tr>`
-                    )
-                    .join("")}
-                </tbody>
-              </table>
-            </div>
-            <div class="callout">
-              Puppet King has a higher raw win rate than Harlequin (<strong>25.6% vs 21.7%</strong>) only because its lobbies average <strong>34.0 upgrade points</strong> and higher MMR. Controlling for skill, draft, and points reveals Insanity is <strong>~28 percentage points harder</strong> than Harlequin.
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-head"><h3>Experience vs Upgrade Points (Harlequin+)</h3><span class="badge badge-cyan">52,520 Runs</span></div>
-            <div class="hbar-list" style="margin:12px 0">
-              <div class="hbar-row">
-                <div><strong>×2 Games Played</strong></div>
-                <div class="hbar-track"><div class="hbar-fill" style="width:92%;background:var(--cyan)">Experience</div></div>
-                <div class="num pos mono">+${reg.experienceVsUpgrades.harlequinPlus.doubleGames} pts</div>
-              </div>
-              <div class="hbar-row">
-                <div><strong>+10 Upgrade Points</strong></div>
-                <div class="hbar-track"><div class="hbar-fill" style="width:52%;background:var(--gold)">Upgrades</div></div>
-                <div class="num pos mono">+${reg.experienceVsUpgrades.harlequinPlus.tenUpgradePoints} pts</div>
-              </div>
-            </div>
-            <div class="formula-box">${esc(reg.experienceVsUpgrades.formula)}</div>
-            <p class="small-note">
-              ${esc(reg.experienceVsUpgrades.sampleSize)}. Adding first-10-game skill control shifted +10 points from <strong>+3.5 → +2.0</strong> win pts and doubling games from <strong>+0.4 → +2.2</strong> win pts overall.
+      <!-- 2. REGRESSION -->
+      <div class="strat-section pt-6 border-t border-[var(--border)]" id="sec-regression">
+        <h2 class="text-[14px] font-semibold mb-3">2 · Skill, Upgrade Points &amp; Multiple Regression</h2>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="panel p-4">
+            <div class="text-[13px] font-medium mb-2">Selection Bias by Difficulty</div>
+            <table class="min-table">
+              <thead><tr><th>Difficulty</th><th class="num">Raw WR</th><th>Avg Rank</th><th class="num">Avg Pts</th></tr></thead>
+              <tbody>
+                ${reg.byDifficulty
+                  .map(
+                    (d) => `<tr><td class="font-medium text-[var(--fg)]">${esc(d.tier)}</td><td class="num font-mono">${d.rawWinRate.toFixed(1)}%</td><td class="text-[var(--fg-muted)]">${esc(d.avgRank)}</td><td class="num font-mono text-[var(--fg)]">${d.avgUpgradePoints.toFixed(1)}</td></tr>`
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+            <p class="text-[12px] text-[var(--fg-muted)] mt-3 leading-relaxed">
+              Controlling for rank, draft (+2%), and upgrade points reveals the same team wins <strong class="text-[var(--fg)]">~28 percentage points less</strong> on Insanity than on Harlequin.
             </p>
           </div>
+
+          <div class="panel p-4">
+            <div class="flex items-baseline justify-between mb-3">
+              <div class="text-[13px] font-medium">Experience vs Upgrade Points (Harlequin+)</div>
+              <span class="font-mono text-[11px] text-[var(--fg-dim)]">52,520 runs</span>
+            </div>
+            <div class="space-y-3 mb-4">
+              <div>
+                <div class="flex justify-between text-[12.5px] mb-1"><span>×2 Games Played</span><span class="font-mono txt-pos">+${reg.experienceVsUpgrades.harlequinPlus.doubleGames} pts</span></div>
+                <div class="h-2 rounded-full bg-[var(--bg-elev)] overflow-hidden"><div class="h-full bg-[var(--fg)] rounded-full" style="width:92%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[12.5px] mb-1"><span>+10 Upgrade Points</span><span class="font-mono text-[var(--fg-muted)]">+${reg.experienceVsUpgrades.harlequinPlus.tenUpgradePoints} pts</span></div>
+                <div class="h-2 rounded-full bg-[var(--bg-elev)] overflow-hidden"><div class="h-full bg-[var(--fg-dim)] rounded-full" style="width:52%"></div></div>
+              </div>
+            </div>
+            <div class="font-mono text-[11.5px] px-3 py-2 rounded-md bg-[var(--bg-elev)] border border-[var(--border)] text-[var(--fg-muted)] overflow-x-auto">
+              ${esc(reg.experienceVsUpgrades.formula)}
+            </div>
+            <p class="text-[11.5px] text-[var(--fg-dim)] mt-2.5">${esc(reg.experienceVsUpgrades.sampleSize)}.</p>
+          </div>
         </div>
       </div>
 
-      <!-- 3. LUCK & FORTUNE MYTHS -->
-      <div class="strat-section" id="sec-luck">
-        <div class="two-col">
-          <div class="card">
-            <div class="card-head"><h3>What the Hidden Luck Stat Actually Does</h3><span class="badge badge-red">Fortune 5–8 = -2.9% WR</span></div>
-            <p class="muted" style="margin-top:0">${esc(lk.commonMistakeStat)}</p>
-            <table class="data-table">
+      <!-- 3. LUCK & FORTUNE -->
+      <div class="strat-section pt-6 border-t border-[var(--border)]" id="sec-luck">
+        <h2 class="text-[14px] font-semibold mb-3">3 · Hidden Luck Stat &amp; Fortune Misconceptions</h2>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="panel p-4">
+            <div class="flex items-baseline justify-between mb-2">
+              <div class="text-[13px] font-medium">How Luck Actually Works</div>
+              <span class="tag-neg">Fortune 5–8: -2.9% WR</span>
+            </div>
+            <table class="min-table">
               <tbody>
-                <tr><td class="muted">Luck per Node</td><td>${esc(lk.luckMechanics.perNode)}</td></tr>
-                <tr><td class="muted">Rarity Shift</td><td>${esc(lk.luckMechanics.rarityEffect)}</td></tr>
-                <tr><td class="muted">Legendary Effect</td><td><strong class="neg">${esc(lk.luckMechanics.legendaryEffect)}</strong></td></tr>
-                <tr><td class="muted">Pity Counter</td><td>${esc(lk.luckMechanics.pityCounter)}</td></tr>
+                <tr><td class="text-[var(--fg-dim)] w-28">Luck / Node</td><td class="text-[var(--fg-muted)]">${esc(lk.luckMechanics.perNode)}</td></tr>
+                <tr><td class="text-[var(--fg-dim)]">Rarity Shift</td><td class="text-[var(--fg-muted)]">${esc(lk.luckMechanics.rarityEffect)}</td></tr>
+                <tr><td class="text-[var(--fg-dim)]">Legendaries</td><td class="txt-neg font-medium">${esc(lk.luckMechanics.legendaryEffect)}</td></tr>
+                <tr><td class="text-[var(--fg-dim)]">Pity Counter</td><td class="text-[var(--fg-muted)]">${esc(lk.luckMechanics.pityCounter)}</td></tr>
               </tbody>
             </table>
           </div>
 
-          <div class="card">
-            <div class="card-head"><h3>Fortune 4 Tooltip Myth &amp; Legendaries per Run</h3></div>
-            <div class="callout callout-danger" style="margin-top:0;margin-bottom:14px">
-              <strong>Tooltip claims Fortune 4 doubles Legendary chance</strong> — across ${esc(lk.fortune4Myth.tracked)}, item legendaries rose only from <strong>${lk.fortune4Myth.itemAugmentsF3}% → ${lk.fortune4Myth.itemAugmentsF4}%</strong> (raw augments: <strong>${lk.fortune4Myth.rawAugmentsF3}% → ${lk.fortune4Myth.rawAugmentsF4}%</strong>).
-            </div>
-            <div class="hbar-list">
+          <div class="panel p-4">
+            <div class="text-[13px] font-medium mb-2">Fortune 4 Myth &amp; Legendaries / Run</div>
+            <p class="text-[12px] text-[var(--fg-muted)] mb-3.5">
+              Across ${esc(lk.fortune4Myth.tracked)}, Fortune 4 raises item legendaries from <span class="font-mono text-[var(--fg)]">${lk.fortune4Myth.itemAugmentsF3}% → ${lk.fortune4Myth.itemAugmentsF4}%</span> (raw: <span class="font-mono text-[var(--fg)]">${lk.fortune4Myth.rawAugmentsF3}% → ${lk.fortune4Myth.rawAugmentsF4}%</span>), far short of doubling.
+            </p>
+            <div class="space-y-3">
               ${lk.legendariesPerRun
                 .map(
                   (r, i) => `
                 <div>
-                  <div class="hbar-row">
-                    <div><strong>${esc(r.build)}</strong></div>
-                    <div class="hbar-track"><div class="hbar-fill" style="width:${(r.offered / 4) * 100}%;background:${i === 2 ? "var(--green)" : i === 1 ? "var(--gold)" : "#64748b"}">${r.offered} / run</div></div>
-                    <div class="num mono">${r.offered}</div>
+                  <div class="flex justify-between text-[12.5px] mb-1">
+                    <span class="font-medium text-[var(--fg)]">${esc(r.build)}</span>
+                    <span class="font-mono ${i === 2 ? "txt-pos" : "text-[var(--fg)]"}">${r.offered} / run</span>
                   </div>
-                  <div class="muted" style="font-size:11.5px;margin-top:3px">${esc(r.note)}</div>
+                  <div class="h-1.5 rounded-full bg-[var(--bg-elev)] overflow-hidden">
+                    <div class="h-full rounded-full ${i === 2 ? "bg-emerald-400" : i === 1 ? "bg-[var(--fg-muted)]" : "bg-[var(--fg-dim)]"}" style="width:${(r.offered / 4) * 100}%"></div>
+                  </div>
+                  <div class="text-[11px] text-[var(--fg-dim)] mt-0.5">${esc(r.note)}</div>
                 </div>`
                 )
                 .join("")}
@@ -1411,107 +1461,93 @@
         </div>
       </div>
 
-      <!-- 4. ELDRITCH AUGMENTS & SHOP RNG -->
-      <div class="strat-section" id="sec-eldritch">
-        <div class="two-col">
-          <div class="card">
-            <div class="card-head"><h3>Eldritch Augments: Should You Avoid Them?</h3></div>
-            <div class="callout callout-good" style="margin-top:0">
-              <strong>Mixed Eldritch + Positive Augment:</strong> ${esc(lk.eldritchAugments.mixedAugmentImpact)}
+      <!-- 4. ELDRITCH & SHOP RNG -->
+      <div class="strat-section pt-6 border-t border-[var(--border)]" id="sec-eldritch">
+        <h2 class="text-[14px] font-semibold mb-3">4 · Eldritch Augments &amp; Shop RNG Manipulation</h2>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="panel p-4">
+            <div class="text-[13px] font-medium mb-2.5">Impact on Win Rate</div>
+            <div class="space-y-2 text-[12.5px] mb-3.5">
+              <div class="p-2.5 rounded-md bg-[var(--bg-elev)] border border-[var(--border)]"><span class="txt-pos font-medium">Mixed Eldritch + Positive:</span> <span class="text-[var(--fg-muted)]">${esc(lk.eldritchAugments.mixedAugmentImpact)}</span></div>
+              <div class="p-2.5 rounded-md bg-[var(--bg-elev)] border border-[var(--border)]"><span class="txt-amber font-medium">Full Eldritch Curse:</span> <span class="text-[var(--fg-muted)]">${esc(lk.eldritchAugments.fullEldritchImpact)}</span></div>
             </div>
-            <div class="callout" style="margin-top:10px">
-              <strong>Full Eldritch Augment (debuff only):</strong> ${esc(lk.eldritchAugments.fullEldritchImpact)}
-            </div>
-            <table class="data-table" style="margin-top:12px">
-              <thead><tr><th>Metric</th><th class="num">Fortune 0</th><th class="num">Fortune 4</th></tr></thead>
+            <table class="min-table">
+              <thead><tr><th>Full Eldritch Bought</th><th class="num">Fortune 0</th><th class="num">Fortune 4</th></tr></thead>
               <tbody>
-                <tr><td>Full Eldritch Augments Bought / Round</td><td class="num mono">${lk.eldritchAugments.fortune0vs4PerRound.fortune0}</td><td class="num mono">${lk.eldritchAugments.fortune0vs4PerRound.fortune4}</td></tr>
-                <tr><td>Full Eldritch Augments Bought / Game</td><td class="num mono">${lk.eldritchAugments.fortune0vs4PerGame.fortune0}</td><td class="num mono">${lk.eldritchAugments.fortune0vs4PerGame.fortune4}</td></tr>
+                <tr><td class="text-[var(--fg-muted)]">Per round</td><td class="num font-mono">${lk.eldritchAugments.fortune0vs4PerRound.fortune0}</td><td class="num font-mono">${lk.eldritchAugments.fortune0vs4PerRound.fortune4}</td></tr>
+                <tr><td class="text-[var(--fg-muted)]">Per game</td><td class="num font-mono">${lk.eldritchAugments.fortune0vs4PerGame.fortune0}</td><td class="num font-mono">${lk.eldritchAugments.fortune0vs4PerGame.fortune4}</td></tr>
               </tbody>
             </table>
           </div>
 
-          <div class="card">
-            <div class="card-head"><h3>Shop RNG Manipulation (Clean Component Odds)</h3><span class="badge badge-cyan">Up to 4.2× Offer Weight</span></div>
-            <div class="hbar-list" style="margin-bottom:14px">
+          <div class="panel p-4">
+            <div class="flex items-baseline justify-between mb-3">
+              <div class="text-[13px] font-medium">Recipe Weight Multiplier</div>
+              <span class="font-mono text-[11px] text-[var(--fg-dim)]">component holding</span>
+            </div>
+            <div class="space-y-2.5 mb-3.5">
               ${lk.eldritchAugments.shopRngManipulation.multipliers
                 .map(
                   (m) => `
-                <div class="hbar-row">
-                  <div>${esc(m.state)}</div>
-                  <div class="hbar-track"><div class="hbar-fill" style="width:${(m.multiplier / 4.5) * 100}%;background:${m.multiplier > 1 ? "var(--cyan)" : m.multiplier < 1 ? "var(--red)" : "#64748b"}">${m.multiplier}×</div></div>
-                  <div class="num mono">${m.multiplier}×</div>
+                <div>
+                  <div class="flex justify-between text-[12px] mb-1"><span class="text-[var(--fg-muted)]">${esc(m.state)}</span><span class="font-mono text-[var(--fg)]">${m.multiplier}×</span></div>
+                  <div class="h-1.5 rounded-full bg-[var(--bg-elev)] overflow-hidden"><div class="h-full rounded-full ${m.multiplier > 1 ? "bg-[var(--fg)]" : "bg-[var(--fg-dim)]"}" style="width:${(m.multiplier / 4.5) * 100}%"></div></div>
                 </div>`
                 )
                 .join("")}
             </div>
-            <p class="small-note" style="margin-bottom:8px"><strong>Chance to re-see clean remaining component after N shops/rerolls:</strong>
-              ${lk.eldritchAugments.shopRngManipulation.cleanComponentOddsByShop.map((c) => `<span class="badge badge-muted" style="margin:2px">${c.shops} shops: ${c.pct}%</span>`).join("")}
-            </p>
-            <p class="small-note">${esc(lk.eldritchAugments.shopRngManipulation.tip)}</p>
+            <div class="flex flex-wrap gap-1.5 mb-2">
+              ${lk.eldritchAugments.shopRngManipulation.cleanComponentOddsByShop.map((c) => `<span class="tag-muted">${c.shops} shops: ${c.pct}%</span>`).join("")}
+            </div>
+            <p class="text-[11.5px] text-[var(--fg-dim)]">${esc(lk.eldritchAugments.shopRngManipulation.tip)}</p>
           </div>
         </div>
       </div>
 
       <!-- 5. REROLLS -->
-      <div class="strat-section" id="sec-rerolls">
-        <div class="card">
-          <div class="card-head">
-            <h3>Updated Reroll Cost Formula &amp; Pinning Rules</h3>
-            <span class="badge badge-gold">Old Flat Base: ${rr.oldBasePrice}g → New Scaling: 50g / 125g / 200g</span>
+      <div class="strat-section pt-6 border-t border-[var(--border)]" id="sec-rerolls">
+        <h2 class="text-[14px] font-semibold mb-3">5 · Reroll Cost Formula &amp; Pinning</h2>
+        <div class="panel p-4 grid grid-cols-1 lg:grid-cols-2 gap-5 items-center">
+          <div>
+            <div class="text-[12px] font-mono text-[var(--fg-dim)] mb-2">Old flat base: ${rr.oldBasePrice}g → New scaling base</div>
+            ${renderBarSvg(rr.newBasePrices, { valueKey: "price", labelKey: "act", maxVal: 230, suffix: "g", height: 165, hiFn: (_, i) => i === 2 })}
           </div>
-          <div class="two-col">
-            <div class="chart-box">
-              ${renderBarChartSvg(rr.newBasePrices, {
-                valueKey: "price",
-                labelKey: "act",
-                maxVal: 230,
-                suffix: "g",
-                height: 185,
-                colorFn: (_, i) => (i === 0 ? "#34d399" : i === 1 ? "#38bdf8" : "#f4b942"),
-              })}
-            </div>
-            <div>
-              <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;color:var(--text-dim)">
-                ${rr.rules.map((r) => `<li>${esc(r)}</li>`).join("")}
-              </ul>
-            </div>
-          </div>
+          <ul class="space-y-2 text-[12.5px] text-[var(--fg-muted)] list-disc pl-4">
+            ${rr.rules.map((r) => `<li>${esc(r)}</li>`).join("")}
+          </ul>
         </div>
       </div>
 
-      <!-- 6. WHEN IS DYING WORTH IT -->
-      <div class="strat-section" id="sec-deaths">
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h3>When Is Dying Worth It? (Team Deaths Each Objective Is Worth)</h3>
-              <div class="muted" style="font-size:12px">Gold dashed line = 1.0 team death break-even threshold</div>
-            </div>
-            <div class="segmented" id="deathDiffToggle">
-              <button class="seg-btn ${state.deathMode === "harlequinPK" ? "active" : ""}" data-dm="harlequinPK">Harlequin &amp; Puppet King</button>
-              <button class="seg-btn ${state.deathMode === "insanity" ? "active" : ""}" data-dm="insanity">Insanity</button>
-            </div>
+      <!-- 6. DEATH VALUE -->
+      <div class="strat-section pt-6 border-t border-[var(--border)]" id="sec-deaths">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-[14px] font-semibold">6 · When Is Dying Worth It?</h2>
+            <div class="text-[12px] text-[var(--fg-dim)]">Team deaths each objective is worth (dashed line = 1.0 break-even)</div>
           </div>
-          <div class="hbar-list" id="deathBarsMount"></div>
+          <div class="seg-group" id="deathDiffToggle">
+            <button class="seg-item ${state.deathMode === "harlequinPK" ? "active" : ""}" data-dm="harlequinPK">Harlequin &amp; Puppet King</button>
+            <button class="seg-item ${state.deathMode === "insanity" ? "active" : ""}" data-dm="insanity">Insanity</button>
+          </div>
         </div>
+        <div class="panel p-4 space-y-3" id="deathBarsMount"></div>
       </div>
 
-      <!-- 7. SPARE LIVES & ENCORE -->
-      <div class="strat-section" id="sec-lives">
-        <div class="card">
-          <div class="card-head">
-            <h3>Boss Fight Survival Rate by Team Spare Lives</h3>
-            <div class="legend-inline">
-              <span class="leg-item"><span class="swatch" style="background:#38bdf8"></span>Stage 1 Boss</span>
-              <span class="leg-item"><span class="swatch" style="background:#a78bfa"></span>Stage 2 Boss</span>
-              <span class="leg-item"><span class="swatch" style="background:#f87171"></span>Puppet King Encore</span>
-            </div>
+      <!-- 7. SPARE LIVES -->
+      <div class="strat-section pt-6 border-t border-[var(--border)]" id="sec-lives">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-[14px] font-semibold">7 · Boss Survival by Team Spare Lives</h2>
+          <div class="flex items-center gap-4 text-[11.5px] font-mono text-[var(--fg-dim)]">
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-[var(--fg)] inline-block"></span>Boss 1</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-[var(--fg-dim)] inline-block"></span>Boss 2</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-red-400 inline-block"></span>Encore</span>
           </div>
-          <div class="chart-box">${renderSpareLivesSvg()}</div>
-          <div class="two-col" style="margin-top:12px">
-            <div class="callout callout-good" style="margin:0"><strong>Stage 1 &amp; 2 Bosses (3+ Lives):</strong> ${esc(sl.boss1And2Rule)}</div>
-            <div class="callout callout-danger" style="margin:0"><strong>The Encore (&lt;5 Lives):</strong> ${esc(sl.encoreRule)}</div>
+        </div>
+        <div class="panel p-4">
+          ${renderSpareLivesSvg()}
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4 pt-3.5 border-t border-[var(--border)] text-[12.5px]">
+            <div><span class="txt-pos font-medium">Boss 1 &amp; 2 (3+ lives):</span> <span class="text-[var(--fg-muted)]">${esc(sl.boss1And2Rule)}</span></div>
+            <div><span class="txt-neg font-medium">The Encore (&lt;5 lives):</span> <span class="text-[var(--fg-muted)]">${esc(sl.encoreRule)}</span></div>
           </div>
         </div>
       </div>
@@ -1519,10 +1555,10 @@
 
     renderDeathBars();
     document.getElementById("deathDiffToggle").addEventListener("click", (e) => {
-      const b = e.target.closest(".seg-btn");
+      const b = e.target.closest(".seg-item");
       if (!b) return;
       state.deathMode = b.dataset.dm;
-      document.querySelectorAll("#deathDiffToggle .seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      document.querySelectorAll("#deathDiffToggle .seg-item").forEach((x) => x.classList.toggle("active", x === b));
       renderDeathBars();
     });
   }
@@ -1535,64 +1571,62 @@
       .map((o) => {
         const val = mode === "harlequinPK" ? o.harlequinPK : o.insanity;
         const verdict = mode === "harlequinPK" ? o.verdictHPK : o.verdictInsanity;
-        const color = val >= 1.2 ? "var(--green)" : val >= 1.0 ? "var(--gold)" : "var(--red)";
+        const barCls = val >= 1.2 ? "bg-emerald-400/85" : val >= 1.0 ? "bg-amber-400/85" : "bg-red-400/80";
+        const txtCls = val >= 1.2 ? "txt-pos" : val >= 1.0 ? "txt-amber" : "txt-neg";
         return `
         <div>
-          <div class="hbar-row">
-            <div><strong>${esc(o.name)}</strong></div>
-            <div class="hbar-track">
-              <div class="hbar-fill" style="width:${(val / maxDeaths) * 100}%;background:${color}">${val >= 0.4 ? `${val.toFixed(2)} deaths` : ""}</div>
-              <div class="hbar-refline" style="left:${refPct}%"></div>
-            </div>
-            <div class="num mono" style="color:${color};font-weight:700">${val.toFixed(2)}</div>
+          <div class="flex items-center justify-between text-[12.5px] mb-1">
+            <span class="font-medium text-[var(--fg)]">${esc(o.name)} <span class="font-normal text-[var(--fg-dim)] ml-1.5">${esc(verdict)}</span></span>
+            <span class="font-mono font-medium ${txtCls}">${val.toFixed(2)}</span>
           </div>
-          <div class="muted" style="font-size:11.5px;margin-top:2px">${esc(verdict)}</div>
+          <div class="h-2.5 rounded-full bg-[var(--bg-elev)] relative overflow-hidden">
+            <div class="h-full rounded-full ${barCls}" style="width:${(val / maxDeaths) * 100}%"></div>
+            <div class="absolute inset-y-0 border-l border-dashed border-[var(--fg-muted)]" style="left:${refPct}%"></div>
+          </div>
         </div>`;
       })
       .join("");
   }
 
-  // ==================== GLOBAL SEARCH ====================
-  const searchInput = document.getElementById("globalSearch");
+  // ==================== SIDEBAR QUICK SEARCH ====================
+  const searchInput = document.getElementById("sidebarSearch");
   const searchDrop = document.getElementById("globalSearchResults");
 
   function buildSearchIndex() {
     const idx = [];
     for (const h of heroes) {
-      idx.push({ type: "Hero", title: h.name, sub: `${h.winRate}% WR · ${h.totalGames} games`, portrait: h.portrait, action: () => openHeroDetail(h.slug, "overview") });
+      idx.push({ type: "Hero", title: h.name, sub: `${h.winRate}% · ${h.totalGames}`, portrait: h.portrait, action: () => openHeroDetail(h.slug, "overview") });
     }
-    // Unique souvenirs
     const souvMap = new Map();
     for (const h of heroes) {
       for (const s of h.startingSouvenirs) {
         if (!souvMap.has(s.name)) souvMap.set(s.name, []);
-        souvMap.get(s.name).push(`${h.name} (${s.overall}%)`);
+        souvMap.get(s.name).push(h.name);
       }
     }
     for (const [name, list] of souvMap.entries()) {
       idx.push({
         type: "Souvenir",
         title: name,
-        sub: `Top 12 on ${list.length} hero${list.length > 1 ? "es" : ""}: ${list.slice(0, 2).join(", ")}`,
+        sub: `${list.length} hero${list.length > 1 ? "es" : ""}: ${list.slice(0, 2).join(", ")}`,
         action: () => {
           state.explorerMode = "souvenirs";
           state.explorerQuery = name;
-          document.querySelectorAll("#explorerModeToggle .seg-btn").forEach((x) => x.classList.toggle("active", x.dataset.mode === "souvenirs"));
+          document.querySelectorAll("#explorerModeToggle .seg-item").forEach((x) => x.classList.toggle("active", x.dataset.mode === "souvenirs"));
           setTab("explorer");
           renderExplorer();
         },
       });
     }
-    // NPCs
     for (const npc of Object.keys(heroes[0].npcs)) {
       idx.push({
         type: "NPC",
         title: npc,
-        sub: "Compare across all 31 heroes",
+        sub: "31-hero matrix",
         action: () => {
           state.explorerMode = "npcs";
           state.explorerNpc = npc;
-          document.querySelectorAll("#explorerModeToggle .seg-btn").forEach((x) => x.classList.toggle("active", x.dataset.mode === "npcs"));
+          document.querySelectorAll("#explorerModeToggle .seg-item").forEach((x) => x.classList.toggle("active", x.dataset.mode === "npcs"));
           setTab("explorer");
           renderExplorer();
         },
@@ -1609,26 +1643,26 @@
       searchDrop.classList.add("hidden");
       return;
     }
-    const matches = searchIndex.filter((it) => it.title.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q)).slice(0, 12);
+    const matches = searchIndex.filter((it) => it.title.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q)).slice(0, 10);
     if (!matches.length) {
-      searchDrop.innerHTML = `<div class="search-item muted">No results for "${esc(q)}"</div>`;
+      searchDrop.innerHTML = `<div class="px-2.5 py-2 text-[12px] text-[var(--fg-dim)]">No matches</div>`;
     } else {
       searchDrop.innerHTML = matches
         .map(
           (m, i) => `
-        <div class="search-item" data-sidx="${i}">
-          <div class="search-item-left">
-            ${m.portrait ? `<img class="portrait-xs" src="${esc(m.portrait)}" alt="" />` : ""}
-            <div style="min-width:0">
-              <div class="search-item-title">${esc(m.title)}</div>
-              <div class="search-item-sub">${esc(m.sub)}</div>
-            </div>
-          </div>
-          <span class="search-tag">${esc(m.type)}</span>
-        </div>`
+        <button class="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md hover:bg-[var(--bg-hover)] text-left cursor-pointer" data-sidx="${i}">
+          <span class="flex items-center gap-2 min-w-0">
+            ${m.portrait ? `<img src="${esc(m.portrait)}" alt="" class="w-7 h-4 rounded-[3px] object-cover border border-[var(--border)] shrink-0" />` : ""}
+            <span class="min-w-0">
+              <div class="text-[12.5px] font-medium text-[var(--fg)] truncate">${esc(m.title)}</div>
+              <div class="text-[10.5px] text-[var(--fg-dim)] truncate">${esc(m.sub)}</div>
+            </span>
+          </span>
+          <span class="text-[10px] font-mono text-[var(--fg-dim)] shrink-0">${esc(m.type)}</span>
+        </button>`
         )
         .join("");
-      searchDrop.querySelectorAll(".search-item[data-sidx]").forEach((el) => {
+      searchDrop.querySelectorAll("[data-sidx]").forEach((el) => {
         el.addEventListener("click", () => {
           matches[Number(el.dataset.sidx)].action();
           searchDrop.classList.add("hidden");
@@ -1640,12 +1674,13 @@
   });
 
   document.addEventListener("click", (e) => {
-    if (!e.target.closest(".global-search-wrap")) searchDrop.classList.add("hidden");
+    if (!e.target.closest("#sidebarSearch") && !e.target.closest("#globalSearchResults")) searchDrop.classList.add("hidden");
   });
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "/" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "SELECT") {
       e.preventDefault();
+      openMobileSidebar();
       searchInput.focus();
     } else if (e.key === "Escape") {
       closeLightbox();
@@ -1657,10 +1692,8 @@
   });
 
   // ==================== INIT ====================
-  document.getElementById("heroQuickJump").innerHTML = heroes
-    .map((h) => `<option value="${esc(h.slug)}">${esc(h.name)} (${h.winRate}%)</option>`)
-    .join("");
-
+  renderSidebarHeroes();
+  updateTopbar();
   renderOverview();
   renderHeroesDirectory();
   renderBlessings();

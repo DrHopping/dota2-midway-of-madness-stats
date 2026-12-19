@@ -1,291 +1,335 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Midway of Madness — Dota 2 Event Stats &amp; Strategy Explorer</title>
+  <title>Midway Stats — Dota 2 Midway of Madness</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand" id="brandHome" role="button" tabindex="0">
-        <div class="brand-badge">MoM</div>
-        <div>
-          <div class="brand-title">Midway of Madness Stats</div>
-          <div class="brand-sub">Dota 2 Event Breakdown · 859M Datapoints · 31 Heroes</div>
-        </div>
+<body class="bg-[var(--bg)] text-[var(--fg)] antialiased selection:bg-white/15 selection:text-[var(--fg)] overflow-x-hidden">
+  <!-- Mobile sidebar backdrop -->
+  <div id="sidebarBackdrop" class="fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px] hidden lg:hidden"></div>
+
+  <div class="flex min-h-screen">
+    <!-- LEFT SIDEBAR (T3 Code shell) -->
+    <aside
+      id="sidebar"
+      class="fixed inset-y-0 left-0 z-50 w-[268px] shrink-0 bg-[var(--bg-sidebar)] border-r border-[var(--border)] flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-150 ease-out"
+    >
+      <!-- Sidebar brand -->
+      <div class="h-12 px-3.5 flex items-center justify-between border-b border-[var(--border)] shrink-0">
+        <button id="brandHome" class="flex items-center gap-2 text-left group cursor-pointer">
+          <span class="w-5 h-5 rounded-[5px] border border-[var(--border-strong)] bg-[var(--bg-elev)] grid place-items-center text-[10px] font-mono font-semibold text-[var(--fg)]">M</span>
+          <span class="text-[13px] font-semibold tracking-tight text-[var(--fg)]">Midway Stats</span>
+        </button>
+        <button id="closeSidebarBtn" class="lg:hidden p-1 rounded text-[var(--fg-muted)] hover:text-[var(--fg)]" aria-label="Close sidebar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
       </div>
 
-      <nav class="nav-tabs" id="mainNav" aria-label="Main sections">
-        <button class="nav-tab active" data-tab="overview">Overview</button>
-        <button class="nav-tab" data-tab="heroes">Heroes <span class="tab-pill">31</span></button>
-        <button class="nav-tab" data-tab="blessings">Blessing Planner</button>
-        <button class="nav-tab" data-tab="explorer">Souvenirs &amp; NPCs</button>
-        <button class="nav-tab" data-tab="strategy">Difficulty &amp; Strategy</button>
+      <!-- Search input -->
+      <div class="px-2.5 pt-2.5 pb-2 relative shrink-0">
+        <div class="relative flex items-center">
+          <svg class="w-3.5 h-3.5 text-[var(--fg-dim)] absolute left-2.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input
+            type="search"
+            id="sidebarSearch"
+            placeholder="Search heroes, souvenirs..."
+            autocomplete="off"
+            class="w-full h-8 pl-8 pr-7 text-[12.5px] bg-[var(--bg-elev)] text-[var(--fg)] placeholder:text-[var(--fg-dim)] border border-[var(--border)] rounded-md focus:outline-none focus:border-[var(--border-strong)] transition-colors"
+          />
+          <kbd class="pointer-events-none absolute right-2 text-[10px] font-mono text-[var(--fg-dim)] border border-[var(--border)] rounded px-1 leading-4">/</kbd>
+        </div>
+        <div id="globalSearchResults" class="hidden absolute left-2.5 right-2.5 top-[42px] z-60 max-h-80 overflow-y-auto rounded-lg bg-[var(--bg-panel)] border border-[var(--border-strong)] shadow-2xl p-1"></div>
+      </div>
+
+      <!-- Primary views nav -->
+      <nav id="mainNav" class="px-2 pb-2 space-y-0.5 shrink-0 border-b border-[var(--border)]" aria-label="Main sections">
+        <button class="nav-item active" data-tab="overview">
+          <svg class="w-3.5 h-3.5 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Overview</span>
+        </button>
+        <button class="nav-item" data-tab="blessings">
+          <svg class="w-3.5 h-3.5 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+          <span>Blessing Planner</span>
+        </button>
+        <button class="nav-item" data-tab="explorer">
+          <svg class="w-3.5 h-3.5 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <span>Souvenirs &amp; NPCs</span>
+        </button>
+        <button class="nav-item" data-tab="strategy">
+          <svg class="w-3.5 h-3.5 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>Difficulty &amp; Strategy</span>
+        </button>
       </nav>
 
-      <div class="global-search-wrap">
-        <input
-          type="search"
-          id="globalSearch"
-          class="global-search"
-          placeholder="Search hero, souvenir, augment... (/)"
-          autocomplete="off"
-        />
-        <div id="globalSearchResults" class="search-dropdown hidden"></div>
+      <!-- Heroes list header -->
+      <div class="px-3 pt-2.5 pb-1.5 flex items-center justify-between shrink-0">
+        <button id="openAllHeroesBtn" class="text-[11px] font-medium uppercase tracking-wider text-[var(--fg-dim)] hover:text-[var(--fg)] transition-colors cursor-pointer">
+          Heroes (31)
+        </button>
+        <div class="flex items-center gap-0.5 text-[10.5px] font-mono" id="sidebarSortBtns">
+          <button class="sort-pill active" data-sort="wr-desc" title="Sort by Win Rate">WR</button>
+          <button class="sort-pill" data-sort="delta-desc" title="Sort by Patch Delta">Δ</button>
+          <button class="sort-pill" data-sort="name-asc" title="Sort A–Z">A–Z</button>
+        </div>
       </div>
-    </div>
-  </header>
 
-  <main class="container">
-    <!-- TAB 1: OVERVIEW -->
-    <section id="tab-overview" class="tab-panel active">
-      <div class="hero-banner">
-        <div class="hero-banner-content">
-          <div class="eyebrow">Dota 2 · Dark Carnival Act II: Cosmic Chaos · Post Dec 9 &amp; Dec 17 Patches</div>
-          <h1>Midway of Madness — Complete Statistical Reference</h1>
-          <p class="lead">
-            Every hero cheat sheet, blessing optimization, hidden luck mechanic, Eldritch augment test,
-            reroll cost formula, and death-value benchmark extracted from TheWonderCow's analysis video.
-          </p>
-          <div class="banner-actions">
-            <button class="btn btn-primary" data-goto="heroes">Browse 31 Hero Cheat Sheets</button>
-            <button class="btn btn-gold" data-goto="blessings">Open Interactive Blessing Planner</button>
-            <a class="btn btn-ghost" href="https://www.youtube.com/watch?v=VjzXnWd2TuE" target="_blank" rel="noopener">
-              Watch Source Video ↗
-            </a>
+      <!-- Scrollable 31-Hero List -->
+      <div id="sidebarHeroList" class="flex-1 overflow-y-auto px-2 pb-3 space-y-0.5"></div>
+
+      <!-- Sidebar footer controls -->
+      <div class="h-10 px-3 border-t border-[var(--border)] flex items-center justify-between text-[11.5px] text-[var(--fg-dim)] shrink-0">
+        <a href="https://www.youtube.com/watch?v=VjzXnWd2TuE" target="_blank" rel="noopener" class="hover:text-[var(--fg)] transition-colors flex items-center gap-1.5">
+          <span>TheWonderCow</span>
+          <span class="opacity-60">↗</span>
+        </a>
+        <button id="themeToggleBtn" class="p-1.5 rounded hover:bg-[var(--bg-hover)] text-[var(--fg-muted)] hover:text-[var(--fg)] transition-colors cursor-pointer" title="Toggle light / dark theme" aria-label="Toggle theme">
+          <svg id="themeIconSun" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="themeIconMoon" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="flex-1 lg:pl-[268px] flex flex-col min-w-0">
+      <!-- Slim T3 Code Breadcrumb Topbar -->
+      <header class="sticky top-0 z-30 h-12 px-4 sm:px-6 bg-[var(--bg)]/85 backdrop-blur-md border-b border-[var(--border)] flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="openSidebarBtn" class="lg:hidden p-1.5 -ml-1.5 rounded text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--bg-hover)]" aria-label="Open menu">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div id="topbarBreadcrumb" class="flex items-center gap-2 text-[13px] truncate">
+            <span class="text-[var(--fg-dim)]">midway</span>
+            <span class="text-[var(--fg-dim)] opacity-40">/</span>
+            <span class="font-medium text-[var(--fg)]">Overview</span>
           </div>
         </div>
-        <div class="kpi-grid" id="overviewKpis"></div>
-      </div>
+        <div id="topbarActions" class="flex items-center gap-2 shrink-0"></div>
+      </header>
 
-      <div class="section-header">
-        <div>
-          <h2>Key Takeaways That Win Runs</h2>
-          <p class="muted">The highest-impact data discoveries across all Harlequin, Puppet King, and Insanity lobbies</p>
-        </div>
-      </div>
-      <div class="takeaways-grid" id="takeawaysGrid"></div>
+      <!-- Workspace content -->
+      <main class="flex-1 w-full max-w-[1120px] mx-auto px-4 sm:px-8 py-7 pb-20">
+        <!-- TAB 1: OVERVIEW -->
+        <section id="tab-overview" class="tab-panel active">
+          <div class="pb-7 border-b border-[var(--border)]">
+            <div class="text-[11.5px] font-mono text-[var(--fg-dim)] mb-2">Dota 2 · Dark Carnival Act II · Dec 9 &amp; Dec 17 Patches</div>
+            <h1 class="text-[22px] sm:text-[26px] font-semibold tracking-tight text-[var(--fg)] mb-2">
+              Midway of Madness Statistics
+            </h1>
+            <p class="text-[13.5px] text-[var(--fg-muted)] max-w-2xl leading-relaxed mb-5">
+              Every hero cheat sheet, blessing build, hidden luck test, Eldritch augment finding,
+              reroll formula, and survival curve parsed from TheWonderCow's video analysis.
+            </p>
+            <div class="flex flex-wrap items-center gap-2 mb-6">
+              <button class="btn-solid" data-goto="blessings">Open Blessing Planner</button>
+              <button class="btn-outline" data-goto="heroes">Browse All 31 Heroes</button>
+              <button class="btn-outline" data-goto="strategy">Strategy &amp; Mechanics</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[var(--border)] border border-[var(--border)] rounded-lg overflow-hidden" id="overviewKpis"></div>
+          </div>
 
-      <div class="section-header">
-        <div>
-          <h2>Hero Win Rate Leaderboard</h2>
-          <p class="muted">Click any hero to open their complete 3-slide cheat sheet, per-round stats, souvenirs, augments, and NPC matrix</p>
-        </div>
-        <button class="btn btn-ghost btn-sm" data-goto="heroes">Open Full Heroes Directory →</button>
-      </div>
-      <div class="card">
-        <div class="table-wrap">
-          <table class="data-table" id="overviewLeaderboard">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Hero</th>
-                <th class="num">Win Rate</th>
-                <th class="num">Δ Dec 10</th>
-                <th class="num">Total Games</th>
-                <th class="num">Encore Surv.</th>
-                <th>#1 Starting Souvenir</th>
-                <th>#1 Top Augment</th>
-                <th>Best Ally</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
+          <div class="py-7 border-b border-[var(--border)]">
+            <div class="flex items-baseline justify-between mb-4">
+              <h2 class="text-[14px] font-semibold tracking-tight">Key Findings</h2>
+              <span class="text-[12px] text-[var(--fg-dim)]">Harlequin, Puppet King &amp; Insanity</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" id="takeawaysGrid"></div>
+          </div>
 
-    <!-- TAB 2: HEROES -->
-    <section id="tab-heroes" class="tab-panel">
-      <div id="heroesDirectoryView">
-        <div class="section-header">
+          <div class="pt-7">
+            <div class="flex items-baseline justify-between mb-3">
+              <h2 class="text-[14px] font-semibold tracking-tight">Hero Leaderboard</h2>
+              <button class="text-[12px] text-[var(--fg-muted)] hover:text-[var(--fg)] transition-colors cursor-pointer" data-goto="heroes">View cards &amp; filters →</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="min-table" id="overviewLeaderboard">
+                <thead>
+                  <tr>
+                    <th class="w-8">#</th>
+                    <th>Hero</th>
+                    <th class="num">WR</th>
+                    <th class="num">Δ</th>
+                    <th class="num">Games</th>
+                    <th class="num">Encore</th>
+                    <th>Top Souvenir</th>
+                    <th>Top Augment</th>
+                    <th>Best Ally</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: HEROES (DIRECTORY + DETAIL) -->
+        <section id="tab-heroes" class="tab-panel">
+          <div id="heroesDirectoryView">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-[var(--border)] mb-5">
+              <div>
+                <h1 class="text-[18px] font-semibold tracking-tight">All 31 Heroes</h1>
+                <p class="text-[12.5px] text-[var(--fg-dim)]">Click any hero for survival curves, per-round stats, souvenirs, NPCs &amp; 1080p cheat sheets</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="search" id="heroFilterInput" placeholder="Filter hero, souvenir, augment..." class="h-8 w-56 px-2.5 text-[12.5px] bg-[var(--bg-elev)] border border-[var(--border)] rounded-md text-[var(--fg)] placeholder:text-[var(--fg-dim)] focus:outline-none focus:border-[var(--border-strong)]" />
+                <select id="heroSortSelect" class="h-8 px-2.5 text-[12.5px] bg-[var(--bg-elev)] border border-[var(--border)] rounded-md text-[var(--fg)] focus:outline-none">
+                  <option value="wr-desc">Win Rate ↓</option>
+                  <option value="wr-asc">Win Rate ↑</option>
+                  <option value="delta-desc">Patch Δ ↓</option>
+                  <option value="games-desc">Most Played</option>
+                  <option value="encore-desc">Encore Survival ↓</option>
+                  <option value="name-asc">Name A–Z</option>
+                </select>
+                <div class="seg-group" id="heroViewToggle">
+                  <button class="seg-item active" data-mode="cards">Grid</button>
+                  <button class="seg-item" data-mode="table">Table</button>
+                </div>
+              </div>
+            </div>
+            <div id="heroCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5"></div>
+            <div id="heroTableContainer" class="hidden overflow-x-auto">
+              <table class="min-table" id="heroFullTable">
+                <thead>
+                  <tr>
+                    <th>Hero</th>
+                    <th class="num">WR</th>
+                    <th class="num">Δ</th>
+                    <th class="num">Games</th>
+                    <th class="num">Runs</th>
+                    <th class="num">Boss 1</th>
+                    <th class="num">Boss 2</th>
+                    <th class="num">Finale</th>
+                    <th class="num">Encore</th>
+                    <th>#1 Souvenir</th>
+                    <th>#1 Pair</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="heroDetailView" class="hidden">
+            <div id="heroDetailMount"></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: BLESSING PLANNER -->
+        <section id="tab-blessings" class="tab-panel">
+          <div class="pb-5 border-b border-[var(--border)] mb-6">
+            <h1 class="text-[18px] font-semibold tracking-tight mb-1">Blessing Planner</h1>
+            <p class="text-[12.5px] text-[var(--fg-dim)]">
+              Points can be freely reset before every match. Optimal priority is identical across all 31 heroes on Harlequin and above.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-6">
+            <div class="lg:col-span-7 panel p-4 flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-baseline justify-between mb-2">
+                  <label for="pointsSlider" class="text-[12.5px] font-medium text-[var(--fg-muted)]">Upgrade Points</label>
+                  <div class="font-mono">
+                    <span id="pointsValue" class="text-[26px] font-semibold text-[var(--fg)]">26</span>
+                    <span class="text-[12px] text-[var(--fg-dim)]">/ 80</span>
+                  </div>
+                </div>
+                <input type="range" id="pointsSlider" min="0" max="80" value="26" class="min-slider w-full" />
+                <div class="flex flex-wrap gap-1.5 mt-3" id="pointPresets"></div>
+              </div>
+              <div id="plannerSummary" class="pt-3 border-t border-[var(--border)] text-[12.5px]"></div>
+            </div>
+
+            <div class="lg:col-span-5 panel p-4 flex flex-col justify-between">
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <div>
+                  <div class="text-[11px] font-mono uppercase tracking-wider text-[var(--fg-dim)]">Est. Win-Rate Gain</div>
+                  <div id="plannerWrGain" class="text-[28px] font-mono font-semibold text-emerald-400 leading-tight">+4.6%</div>
+                </div>
+                <span class="tag-muted">vs avg build</span>
+              </div>
+              <div id="plannerCurveMount" class="w-full overflow-x-auto"></div>
+              <p id="plannerWarningNote" class="text-[11.5px] text-[var(--fg-dim)] mt-2 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <div class="panel p-4 mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 class="text-[13.5px] font-semibold">8×8 Blessing Tree</h2>
+              <div class="flex items-center gap-4 text-[11.5px] text-[var(--fg-dim)]">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-[3px] bg-[var(--fg)] inline-block"></span>Buy</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-[3px] border border-red-400/70 bg-red-500/15 inline-block"></span>Avoid (losing)</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-[3px] border border-[var(--border-strong)] bg-[var(--bg-elev)] inline-block"></span>Unbought</span>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <div id="blessingTreeGrid" class="blessing-tree"></div>
+            </div>
+          </div>
+
           <div>
-            <h2>All 31 Hero Cheat Sheets</h2>
-            <p class="muted">Post-update (Dec 9 patch) stats, survival curves, shop items, antiques, NPC choices, souvenirs, augments, and ally synergies</p>
+            <h2 class="text-[13.5px] font-semibold mb-3">Priority Order</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5" id="priorityStepsGrid"></div>
           </div>
-          <div class="controls-row">
-            <input type="search" id="heroFilterInput" class="input" placeholder="Filter by hero, souvenir, or augment..." />
-            <select id="heroSortSelect" class="select" aria-label="Sort heroes">
-              <option value="wr-desc">Sort: Win Rate (High → Low)</option>
-              <option value="wr-asc">Sort: Win Rate (Low → High)</option>
-              <option value="delta-desc">Sort: Patch Δ (Biggest Gainers)</option>
-              <option value="games-desc">Sort: Most Played</option>
-              <option value="encore-desc">Sort: Encore Survival %</option>
-              <option value="name-asc">Sort: Name (A → Z)</option>
-            </select>
-            <div class="segmented" id="heroViewToggle">
-              <button class="seg-btn active" data-mode="cards">Cards</button>
-              <button class="seg-btn" data-mode="table">Table</button>
-            </div>
-          </div>
-        </div>
-        <div id="heroCardsGrid" class="hero-cards-grid"></div>
-        <div id="heroTableContainer" class="card hidden">
-          <div class="table-wrap">
-            <table class="data-table" id="heroFullTable">
-              <thead>
-                <tr>
-                  <th>Hero</th>
-                  <th class="num">Win Rate</th>
-                  <th class="num">Δ Dec 10</th>
-                  <th class="num">Games</th>
-                  <th class="num">Post-Patch Runs</th>
-                  <th class="num">Boss 1</th>
-                  <th class="num">Boss 2</th>
-                  <th class="num">Finale</th>
-                  <th class="num">Encore</th>
-                  <th>Top Souvenir</th>
-                  <th>Top Pair</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+        </section>
 
-      <div id="heroDetailView" class="hidden">
-        <div class="detail-nav">
-          <button class="btn btn-ghost btn-sm" id="backToHeroesBtn">← All 31 Heroes</button>
-          <div class="detail-switcher">
-            <button class="btn btn-ghost btn-sm" id="prevHeroBtn">‹ Prev</button>
-            <select id="heroQuickJump" class="select select-sm" aria-label="Jump to hero"></select>
-            <button class="btn btn-ghost btn-sm" id="nextHeroBtn">Next ›</button>
-          </div>
-        </div>
-        <div id="heroDetailMount"></div>
-      </div>
-    </section>
-
-    <!-- TAB 3: BLESSING PLANNER -->
-    <section id="tab-blessings" class="tab-panel">
-      <div class="section-header">
-        <div>
-          <h2>Interactive Blessing Planner &amp; Upgrade Priority</h2>
-          <p class="muted">Points can be reset freely before every match. Drag the slider to your total upgrade points to see the exact optimal build.</p>
-        </div>
-      </div>
-
-      <div class="planner-top-grid">
-        <div class="card planner-control-card">
-          <div class="planner-slider-head">
-            <label for="pointsSlider" class="slider-label">Your Upgrade Points</label>
-            <div class="points-display">
-              <span id="pointsValue" class="points-big">26</span>
-              <span class="muted">/ 80 max</span>
-            </div>
-          </div>
-          <input type="range" id="pointsSlider" min="0" max="80" value="26" class="slider" />
-          <div class="preset-chips" id="pointPresets"></div>
-          <div class="planner-summary-box" id="plannerSummary"></div>
-        </div>
-
-        <div class="card planner-worth-card">
-          <div class="worth-header">
+        <!-- TAB 4: SOUVENIR & NPC EXPLORER -->
+        <section id="tab-explorer" class="tab-panel">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-[var(--border)] mb-5">
             <div>
-              <div class="eyebrow">Estimated Win-Rate Advantage vs Average Build</div>
-              <div id="plannerWrGain" class="worth-big">+4.6%</div>
+              <h1 class="text-[18px] font-semibold tracking-tight">Souvenirs, Augments &amp; NPCs</h1>
+              <p class="text-[12.5px] text-[var(--fg-dim)]">Cross-hero lookup built from all 31 cheat sheets</p>
             </div>
-            <div class="badge badge-gold">Universal · All Heroes &amp; Harlequin+</div>
+            <div class="seg-group" id="explorerModeToggle">
+              <button class="seg-item active" data-mode="souvenirs">Souvenirs</button>
+              <button class="seg-item" data-mode="pairs">Pairs</button>
+              <button class="seg-item" data-mode="augments">Augments</button>
+              <button class="seg-item" data-mode="npcs">NPC Matrix</button>
+            </div>
           </div>
-          <div id="plannerCurveMount" class="chart-box"></div>
-          <p class="small-note" id="plannerWarningNote"></p>
-        </div>
-      </div>
+          <div id="explorerControls" class="flex flex-wrap items-center gap-3 mb-4"></div>
+          <div id="explorerOutput"></div>
+        </section>
 
-      <div class="card">
-        <div class="card-head">
-          <h3>8×8 Blessing Tree (Exact Node Names &amp; Point Costs)</h3>
-          <div class="legend-inline">
-            <span class="leg-item"><span class="swatch sw-active"></span>Recommended Pick</span>
-            <span class="leg-item"><span class="swatch sw-bad"></span>Trap / Losing Node (Avoid)</span>
-            <span class="leg-item"><span class="swatch sw-idle"></span>Not Purchased</span>
+        <!-- TAB 5: DIFFICULTY & STRATEGY -->
+        <section id="tab-strategy" class="tab-panel">
+          <div class="pb-5 border-b border-[var(--border)] mb-5">
+            <h1 class="text-[18px] font-semibold tracking-tight mb-1">Difficulty Scaling &amp; Game Mechanics</h1>
+            <p class="text-[12.5px] text-[var(--fg-dim)] mb-3.5">Every regression finding, formula, and survival threshold from the video</p>
+            <div class="flex flex-wrap gap-1.5">
+              <a href="#sec-scaling" class="jump-link">Scaling</a>
+              <a href="#sec-regression" class="jump-link">Skill vs Upgrades</a>
+              <a href="#sec-luck" class="jump-link">Luck &amp; Fortune</a>
+              <a href="#sec-eldritch" class="jump-link">Eldritch &amp; Shop RNG</a>
+              <a href="#sec-rerolls" class="jump-link">Rerolls</a>
+              <a href="#sec-deaths" class="jump-link">Death Value</a>
+              <a href="#sec-lives" class="jump-link">Spare Lives &amp; Encore</a>
+            </div>
           </div>
-        </div>
-        <div class="blessing-tree-wrap">
-          <div id="blessingTreeGrid" class="blessing-tree"></div>
-        </div>
-      </div>
-
-      <div class="section-header">
-        <div>
-          <h3>Step-by-Step Priority Order</h3>
-          <p class="muted">Buy each core chain only once you can afford it whole (especially Shop 1–4 for node 4 Extra Limited Offer)</p>
-        </div>
-      </div>
-      <div class="prio-grid" id="priorityStepsGrid"></div>
-    </section>
-
-    <!-- TAB 4: SOUVENIR & NPC EXPLORER -->
-    <section id="tab-explorer" class="tab-panel">
-      <div class="section-header">
-        <div>
-          <h2>Cross-Hero Souvenir, Augment &amp; NPC Explorer</h2>
-          <p class="muted">Compare every starting souvenir, top augment, and event NPC decision across all 31 heroes</p>
-        </div>
-        <div class="segmented" id="explorerModeToggle">
-          <button class="seg-btn active" data-mode="souvenirs">Starting Souvenirs</button>
-          <button class="seg-btn" data-mode="pairs">Souvenir Pairs</button>
-          <button class="seg-btn" data-mode="augments">Top Augments</button>
-          <button class="seg-btn" data-mode="npcs">NPC Matrix (16 NPCs)</button>
-        </div>
-      </div>
-
-      <div id="explorerControls" class="card controls-card"></div>
-      <div id="explorerOutput"></div>
-    </section>
-
-    <!-- TAB 5: DIFFICULTY & STRATEGY -->
-    <section id="tab-strategy" class="tab-panel">
-      <div class="section-header">
-        <div>
-          <h2>Difficulty Scaling, Hidden Luck, Rerolls &amp; Survival Mechanics</h2>
-          <p class="muted">Every chart, regression finding, and tactical benchmark from TheWonderCow's deep dive</p>
-        </div>
-      </div>
-
-      <div class="strategy-jump-bar">
-        <a href="#sec-scaling" class="jump-pill">Difficulty &amp; Boss Scaling</a>
-        <a href="#sec-regression" class="jump-pill">Skill vs Upgrades</a>
-        <a href="#sec-luck" class="jump-pill">Luck &amp; Fortune Myths</a>
-        <a href="#sec-eldritch" class="jump-pill">Eldritch &amp; Shop RNG</a>
-        <a href="#sec-rerolls" class="jump-pill">Reroll Formula</a>
-        <a href="#sec-deaths" class="jump-pill">When Dying Is Worth It</a>
-        <a href="#sec-lives" class="jump-pill">Spare Lives &amp; Encore</a>
-      </div>
-
-      <div id="strategyContent"></div>
-    </section>
-  </main>
-
-  <!-- FULLSCREEN SLIDE LIGHTBOX -->
-  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Slide viewer">
-    <div class="lightbox-bar">
-      <div id="lightboxCaption" class="lightbox-caption"></div>
-      <div class="lightbox-actions">
-        <button class="btn btn-ghost btn-sm" id="lbPrev">‹ Prev Slide</button>
-        <button class="btn btn-ghost btn-sm" id="lbNext">Next Slide ›</button>
-        <button class="btn btn-primary btn-sm" id="lbClose">Close (Esc)</button>
-      </div>
-    </div>
-    <div class="lightbox-body">
-      <img id="lightboxImg" src="" alt="Hero cheat sheet slide" />
+          <div id="strategyContent" class="space-y-8"></div>
+        </section>
+      </main>
     </div>
   </div>
 
-  <footer class="footer">
-    <div class="footer-inner">
-      <div>
-        Data parsed from <strong>TheWonderCow</strong> —
-        <a href="https://www.youtube.com/watch?v=VjzXnWd2TuE" target="_blank" rel="noopener">
-          "Using 859 million game-end datapoints &amp; 197,473 parsed player games to learn I was as wrong as you."
-        </a>
+  <!-- FULLSCREEN SLIDE LIGHTBOX -->
+  <div id="lightbox" class="fixed inset-0 z-100 bg-black/92 backdrop-blur-sm hidden flex flex-col" role="dialog" aria-modal="true" aria-label="Slide viewer">
+    <div class="h-12 px-4 border-b border-white/10 bg-[#0d0d0d] flex items-center justify-between gap-3 shrink-0">
+      <div id="lightboxCaption" class="text-[13px] font-medium text-neutral-200 truncate"></div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button class="btn-outline !text-neutral-200 !border-white/15 !bg-white/5 hover:!bg-white/10" id="lbPrev">← Prev</button>
+        <button class="btn-outline !text-neutral-200 !border-white/15 !bg-white/5 hover:!bg-white/10" id="lbNext">Next →</button>
+        <button class="btn-solid !bg-white !text-black" id="lbClose">Esc</button>
       </div>
-      <div class="muted">Dota 2 · Midway of Madness (Dark Carnival Act II: Cosmic Chaos) · Post Dec 9 &amp; Dec 17 Patches</div>
     </div>
-  </footer>
+    <div class="flex-1 grid place-items-center p-4 overflow-auto" id="lightboxBody">
+      <img id="lightboxImg" src="" alt="Cheat sheet slide" class="max-w-full max-h-[calc(100vh-80px)] rounded-md border border-white/10" />
+    </div>
+  </div>
 
   <script src="data/bundle.js"></script>
   <script src="app.js"></script>
