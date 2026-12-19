@@ -150,15 +150,15 @@
               <table class="min-table" id="overviewLeaderboard">
                 <thead>
                   <tr>
-                    <th class="w-8">#</th>
-                    <th>Hero</th>
-                    <th class="num">WR</th>
-                    <th class="num">Δ</th>
-                    <th class="num">Games</th>
-                    <th class="num">Encore</th>
-                    <th>Top Souvenir</th>
-                    <th>Top Augment</th>
-                    <th>Best Ally</th>
+                    <th class="w-8 sortable" data-sort-col="rank" data-default-dir="asc">#</th>
+                    <th class="sortable" data-sort-col="name" data-default-dir="asc">Hero</th>
+                    <th class="num sortable" data-sort-col="winRate" data-default-dir="desc">WR</th>
+                    <th class="num sortable" data-sort-col="winRateDelta" data-default-dir="desc">Δ</th>
+                    <th class="num sortable" data-sort-col="games" data-default-dir="desc">Games</th>
+                    <th class="num sortable" data-sort-col="encore" data-default-dir="desc">Encore</th>
+                    <th class="sortable" data-sort-col="topSouvenir" data-default-dir="asc">Top Souvenir</th>
+                    <th class="sortable" data-sort-col="topAugment" data-default-dir="asc">Top Augment</th>
+                    <th class="sortable" data-sort-col="bestAlly" data-default-dir="asc">Best Ally</th>
                   </tr>
                 </thead>
                 <tbody></tbody>
@@ -196,17 +196,17 @@
               <table class="min-table" id="heroFullTable">
                 <thead>
                   <tr>
-                    <th>Hero</th>
-                    <th class="num">WR</th>
-                    <th class="num">Δ</th>
-                    <th class="num">Games</th>
-                    <th class="num">Runs</th>
-                    <th class="num">Boss 1</th>
-                    <th class="num">Boss 2</th>
-                    <th class="num">Finale</th>
-                    <th class="num">Encore</th>
-                    <th>#1 Souvenir</th>
-                    <th>#1 Pair</th>
+                    <th class="sortable" data-sort-col="name" data-default-dir="asc">Hero</th>
+                    <th class="num sortable" data-sort-col="winRate" data-default-dir="desc">WR</th>
+                    <th class="num sortable" data-sort-col="winRateDelta" data-default-dir="desc">Δ</th>
+                    <th class="num sortable" data-sort-col="games" data-default-dir="desc">Games</th>
+                    <th class="num sortable" data-sort-col="runs" data-default-dir="desc">Runs</th>
+                    <th class="num sortable" data-sort-col="boss1" data-default-dir="desc">Boss 1</th>
+                    <th class="num sortable" data-sort-col="boss2" data-default-dir="desc">Boss 2</th>
+                    <th class="num sortable" data-sort-col="finale" data-default-dir="desc">Finale</th>
+                    <th class="num sortable" data-sort-col="encore" data-default-dir="desc">Encore</th>
+                    <th class="sortable" data-sort-col="topSouvenir" data-default-dir="asc">#1 Souvenir</th>
+                    <th class="sortable" data-sort-col="topPair" data-default-dir="asc">#1 Pair</th>
                   </tr>
                 </thead>
                 <tbody></tbody>

@@ -258,6 +258,22 @@ html:not(.dark) .tag-neg { color: #b91c1c; background: #fee2e2; border-color: #f
   vertical-align: middle;
 }
 .min-table th.num, .min-table td.num { text-align: right; }
+.min-table th.sortable {
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.12s;
+}
+.min-table th.sortable:hover { color: var(--fg); }
+.min-table th.sortable.sort-active { color: var(--fg); }
+.min-table th.sortable .sort-ind {
+  display: inline-block;
+  margin-left: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  opacity: 0.35;
+}
+.min-table th.sortable:hover .sort-ind { opacity: 0.7; }
+.min-table th.sortable.sort-active .sort-ind { opacity: 1; }
 .min-table tbody tr.clickable { cursor: pointer; transition: background 0.1s; }
 .min-table tbody tr.clickable:hover { background: var(--bg-hover); }
 

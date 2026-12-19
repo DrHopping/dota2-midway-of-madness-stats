@@ -14,6 +14,10 @@
   const state = {
     activeTab: "overview",
     sidebarSort: "wr-desc",
+    lbSortCol: "winRate",
+    lbSortDir: "desc",
+    heroTableSortCol: null,
+    heroTableSortDir: "desc",
     heroViewMode: "cards",
     heroFilter: "",
     heroSort: "wr-desc",
@@ -225,6 +229,113 @@
   });
 
   // ==================== TAB 1: OVERVIEW ====================
+  const defaultRankMap = Object.fromEntries(
+    [...heroes]
+      .sort((a, b) => b.winRate - a.winRate || b.winRateDelta - a.winRateDelta)
+      .map((h, i) => [h.slug, i + 1])
+  );
+
+  function sortHeroList(list, col, dir) {
+    const mult = dir === "asc" ? 1 : -1;
+    const strCmp = (a, b) => a.localeCompare(b, undefined, { sensitivity: "base" });
+    return [...list].sort((a, b) => {
+      let diff = 0;
+      if (col === "rank") diff = defaultRankMap[a.slug] - defaultRankMap[b.slug];
+      else if (col === "name") diff = strCmp(a.name, b.name);
+      else if (col === "winRate") diff = a.winRate - b.winRate || a.winRateDelta - b.winRateDelta;
+      else if (col === "winRateDelta") diff = a.winRateDelta - b.winRateDelta || a.winRate - b.winRate;
+      else if (col === "games") diff = parseGames(a.totalGames) - parseGames(b.totalGames);
+      else if (col === "runs") diff = (a.postUpdateRuns || 0) - (b.postUpdateRuns || 0);
+      else if (col === "boss1") diff = (a.survivalByRound["Boss 1"] ?? -1) - (b.survivalByRound["Boss 1"] ?? -1);
+      else if (col === "boss2") diff = (a.survivalByRound["Boss 2"] ?? -1) - (b.survivalByRound["Boss 2"] ?? -1);
+      else if (col === "finale") diff = (a.survivalByRound["Finale"] ?? -1) - (b.survivalByRound["Finale"] ?? -1);
+      else if (col === "encore") diff = (a.survivalByRound["Encore"] ?? -1) - (b.survivalByRound["Encore"] ?? -1);
+      else if (col === "topSouvenir") {
+        const sa = a.startingSouvenirs[0]?.name || "";
+        const sb = b.startingSouvenirs[0]?.name || "";
+        diff = strCmp(sa, sb) || ((a.startingSouvenirs[0]?.overall ?? 0) - (b.startingSouvenirs[0]?.overall ?? 0));
+      } else if (col === "topAugment") {
+        const aa = a.topAugments[0]?.name || "";
+        const ab = b.topAugments[0]?.name || "";
+        diff = strCmp(aa, ab) || ((a.topAugments[0]?.overall ?? 0) - (b.topAugments[0]?.overall ?? 0));
+      } else if (col === "bestAlly") {
+        const ba = a.bestAllies[0]?.hero || "";
+        const bb = b.bestAllies[0]?.hero || "";
+        diff = strCmp(ba, bb) || ((a.bestAllies[0]?.delta ?? 0) - (b.bestAllies[0]?.delta ?? 0));
+      } else if (col === "topPair") {
+        const pa = a.topSouvenirPairs[0] ? `${a.topSouvenirPairs[0].souvenir1} + ${a.topSouvenirPairs[0].souvenir2}` : "";
+        const pb = b.topSouvenirPairs[0] ? `${b.topSouvenirPairs[0].souvenir1} + ${b.topSouvenirPairs[0].souvenir2}` : "";
+        diff = strCmp(pa, pb);
+      }
+      if (diff !== 0) return diff * mult;
+      return b.winRate - a.winRate || a.name.localeCompare(b.name);
+    });
+  }
+
+  function syncSortHeaders(tableSelector, activeCol, activeDir) {
+    document.querySelectorAll(`${tableSelector} th.sortable`).forEach((th) => {
+      const col = th.dataset.sortCol;
+      const isActive = col === activeCol;
+      th.classList.toggle("sort-active", isActive);
+      th.setAttribute("aria-sort", isActive ? (activeDir === "asc" ? "ascending" : "descending") : "none");
+      let ind = th.querySelector(".sort-ind");
+      if (!ind) {
+        ind = document.createElement("span");
+        ind.className = "sort-ind";
+        th.appendChild(ind);
+      }
+      ind.textContent = isActive ? (activeDir === "asc" ? "↑" : "↓") : "↕";
+    });
+  }
+
+  function renderOverviewLeaderboard() {
+    const sorted = sortHeroList(heroes, state.lbSortCol, state.lbSortDir);
+    syncSortHeaders("#overviewLeaderboard", state.lbSortCol, state.lbSortDir);
+    const tbody = document.querySelector("#overviewLeaderboard tbody");
+    tbody.innerHTML = sorted
+      .map((h) => {
+        const s1 = h.startingSouvenirs[0];
+        const a1 = h.topAugments[0];
+        const ally1 = h.bestAllies[0];
+        return `
+        <tr class="clickable" data-hero="${esc(h.slug)}">
+          <td class="font-mono text-[var(--fg-dim)]">${defaultRankMap[h.slug]}</td>
+          <td>
+            <div class="flex items-center gap-2.5 whitespace-nowrap">
+              <img class="w-9 h-5 rounded-[3px] object-cover border border-[var(--border)] shrink-0" src="${esc(h.portrait)}" alt="${esc(h.name)}" loading="lazy" />
+              <span class="font-medium text-[var(--fg)]">${esc(h.name)}</span>
+            </div>
+          </td>
+          <td class="num">${pctHtml(h.winRate)}</td>
+          <td class="num">${deltaHtml(h.winRateDelta)}</td>
+          <td class="num text-[var(--fg-dim)]">${esc(h.totalGames)}</td>
+          <td class="num font-mono text-[var(--fg-muted)]">${h.survivalByRound["Encore"] ?? "—"}%</td>
+          <td class="text-[var(--fg)]">${esc(s1?.name || "—")} <span class="font-mono text-[var(--fg-dim)]">${s1?.overall ?? "—"}%</span></td>
+          <td class="text-[var(--fg-muted)]">${esc(a1?.name || "—")} <span class="text-[var(--fg-dim)]">· ${esc(a1?.ability || "")}</span></td>
+          <td class="whitespace-nowrap text-[var(--fg-muted)]">${esc(ally1?.hero || "—")} ${deltaHtml(ally1?.delta)}</td>
+        </tr>`;
+      })
+      .join("");
+  }
+
+  document.querySelector("#overviewLeaderboard thead").addEventListener("click", (e) => {
+    const th = e.target.closest("th.sortable");
+    if (!th) return;
+    const col = th.dataset.sortCol;
+    if (state.lbSortCol === col) {
+      state.lbSortDir = state.lbSortDir === "asc" ? "desc" : "asc";
+    } else {
+      state.lbSortCol = col;
+      state.lbSortDir = th.dataset.defaultDir || "desc";
+    }
+    renderOverviewLeaderboard();
+  });
+
+  document.querySelector("#overviewLeaderboard tbody").addEventListener("click", (e) => {
+    const tr = e.target.closest("tr[data-hero]");
+    if (tr) openHeroDetail(tr.dataset.hero);
+  });
+
   function renderOverview() {
     const st = strategy.meta.stats;
     const kpis = [
@@ -294,37 +405,7 @@
       )
       .join("");
 
-    const sorted = [...heroes].sort((a, b) => b.winRate - a.winRate || b.winRateDelta - a.winRateDelta);
-    const tbody = document.querySelector("#overviewLeaderboard tbody");
-    tbody.innerHTML = sorted
-      .map((h, i) => {
-        const s1 = h.startingSouvenirs[0];
-        const a1 = h.topAugments[0];
-        const ally1 = h.bestAllies[0];
-        return `
-        <tr class="clickable" data-hero="${esc(h.slug)}">
-          <td class="font-mono text-[var(--fg-dim)]">${i + 1}</td>
-          <td>
-            <div class="flex items-center gap-2.5 whitespace-nowrap">
-              <img class="w-9 h-5 rounded-[3px] object-cover border border-[var(--border)] shrink-0" src="${esc(h.portrait)}" alt="${esc(h.name)}" loading="lazy" />
-              <span class="font-medium text-[var(--fg)]">${esc(h.name)}</span>
-            </div>
-          </td>
-          <td class="num">${pctHtml(h.winRate)}</td>
-          <td class="num">${deltaHtml(h.winRateDelta)}</td>
-          <td class="num text-[var(--fg-dim)]">${esc(h.totalGames)}</td>
-          <td class="num font-mono text-[var(--fg-muted)]">${h.survivalByRound["Encore"] ?? "—"}%</td>
-          <td class="text-[var(--fg)]">${esc(s1?.name || "—")} <span class="font-mono text-[var(--fg-dim)]">${s1?.overall ?? "—"}%</span></td>
-          <td class="text-[var(--fg-muted)]">${esc(a1?.name || "—")} <span class="text-[var(--fg-dim)]">· ${esc(a1?.ability || "")}</span></td>
-          <td class="whitespace-nowrap text-[var(--fg-muted)]">${esc(ally1?.hero || "—")} ${deltaHtml(ally1?.delta)}</td>
-        </tr>`;
-      })
-      .join("");
-
-    tbody.addEventListener("click", (e) => {
-      const tr = e.target.closest("tr[data-hero]");
-      if (tr) openHeroDetail(tr.dataset.hero);
-    });
+    renderOverviewLeaderboard();
   }
 
   // ==================== TAB 2: HEROES DIRECTORY & DETAIL ====================
@@ -337,6 +418,10 @@
       if (h.topAugments.some((a) => a.name.toLowerCase().includes(q) || a.ability.toLowerCase().includes(q))) return true;
       return false;
     });
+
+    if (state.heroViewMode === "table" && state.heroTableSortCol) {
+      return sortHeroList(list, state.heroTableSortCol, state.heroTableSortDir);
+    }
 
     const sort = state.heroSort;
     list.sort((a, b) => {
@@ -405,6 +490,9 @@
     } else {
       grid.classList.add("hidden");
       tableWrap.classList.remove("hidden");
+      const activeCol = state.heroTableSortCol || (state.heroSort === "wr-desc" || state.heroSort === "wr-asc" ? "winRate" : state.heroSort === "delta-desc" ? "winRateDelta" : state.heroSort === "games-desc" ? "games" : state.heroSort === "encore-desc" ? "encore" : "name");
+      const activeDir = state.heroTableSortCol ? state.heroTableSortDir : (state.heroSort === "wr-asc" || state.heroSort === "name-asc" ? "asc" : "desc");
+      syncSortHeaders("#heroFullTable", activeCol, activeDir);
       const tbody = document.querySelector("#heroFullTable tbody");
       tbody.innerHTML = list
         .map((h) => {
@@ -438,6 +526,18 @@
     const card = e.target.closest("[data-hero]");
     if (card) openHeroDetail(card.dataset.hero);
   });
+  document.querySelector("#heroFullTable thead").addEventListener("click", (e) => {
+    const th = e.target.closest("th.sortable");
+    if (!th) return;
+    const col = th.dataset.sortCol;
+    if (state.heroTableSortCol === col) {
+      state.heroTableSortDir = state.heroTableSortDir === "asc" ? "desc" : "asc";
+    } else {
+      state.heroTableSortCol = col;
+      state.heroTableSortDir = th.dataset.defaultDir || "desc";
+    }
+    renderHeroesDirectory();
+  });
   document.querySelector("#heroFullTable tbody").addEventListener("click", (e) => {
     const tr = e.target.closest("tr[data-hero]");
     if (tr) openHeroDetail(tr.dataset.hero);
@@ -448,6 +548,7 @@
   });
   document.getElementById("heroSortSelect").addEventListener("change", (e) => {
     state.heroSort = e.target.value;
+    state.heroTableSortCol = null;
     renderHeroesDirectory();
   });
   document.getElementById("heroViewToggle").addEventListener("click", (e) => {
