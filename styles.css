@@ -348,3 +348,33 @@ html:not(.dark) .bt-cell.bad .bt-name { color: #b91c1c; }
 html:not(.dark) .txt-pos { color: #16a34a; }
 html:not(.dark) .txt-neg { color: #dc2626; }
 html:not(.dark) .txt-amber { color: #b45309; }
+
+/* Interactive souvenir / augment entity triggers */
+.entity-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  border-radius: 5px;
+  transition: color 0.12s, opacity 0.12s;
+}
+.entity-link:hover .entity-name {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Rarity tier colors (Common / Uncommon / Rare / Legendary) */
+.rar-common { color: var(--fg-muted); }
+.rar-uncommon { color: #4ade80; }
+.rar-rare { color: #60a5fa; }
+.rar-legendary { color: #fbbf24; }
+html:not(.dark) .rar-uncommon { color: #15803d; }
+html:not(.dark) .rar-rare { color: #2563eb; }
+html:not(.dark) .rar-legendary { color: #b45309; }
+
+#hoverPopover {
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+html:not(.dark) #hoverPopover {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+}

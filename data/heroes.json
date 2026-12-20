@@ -1043,21 +1043,24 @@
         "ability": "Blastfire Wraith",
         "overall": 53,
         "harlequin": 43,
-        "picked": "9%"
+        "picked": "9%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_blastfire_wraith_num_attacks"
       },
       {
         "name": "Level",
         "ability": "Magnetic Field",
         "overall": 53,
         "harlequin": 36,
-        "picked": "3%"
+        "picked": "3%",
+        "augmentId": "item_dark_carnival_affix_arc_warden_magnetic_field_dc_level"
       },
       {
         "name": "Level",
         "ability": "Spark Wraith",
         "overall": 49,
         "harlequin": 41,
-        "picked": "4%"
+        "picked": "4%",
+        "augmentId": "item_dark_carnival_affix_arc_warden_spark_wraith_dc_level"
       },
       {
         "name": "Num Runes",
@@ -2140,35 +2143,40 @@
         "ability": "Raging Rotor",
         "overall": 53,
         "harlequin": 50,
-        "picked": "4%"
+        "picked": "4%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_raging_rotor_frenzy_duration"
       },
       {
         "name": "Counter Helix Damage Reduction",
         "ability": "Axe",
         "overall": 51,
         "harlequin": 39,
-        "picked": "15%"
+        "picked": "15%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_counter_helix_damage"
       },
       {
         "name": "Counter Helix Level",
         "ability": "Axe",
         "overall": 50,
         "harlequin": 41,
-        "picked": "8%"
+        "picked": "8%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_counter_helix_damage"
       },
       {
         "name": "Counter Helix Radius",
         "ability": "Axe",
         "overall": 44,
         "harlequin": 32,
-        "picked": "38%"
+        "picked": "38%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_counter_helix_radius"
       },
       {
         "name": "Counter Helix Damage",
         "ability": "Axe",
         "overall": 43,
         "harlequin": 32,
-        "picked": "42%"
+        "picked": "42%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_counter_helix_damage"
       }
     ],
     "bestAllies": [
@@ -3244,35 +3252,40 @@
         "ability": "Howling Mass",
         "overall": 53,
         "harlequin": 39,
-        "picked": "1%"
+        "picked": "1%",
+        "augmentId": "item_dark_carnival_affix_bex_howling_mass_level"
       },
       {
         "name": "Attack Range Slow",
         "ability": "Tendril",
         "overall": 52,
         "harlequin": 35,
-        "picked": "7%"
+        "picked": "7%",
+        "augmentId": "item_dark_carnival_affix_bex_tendril_attack_range_slow"
       },
       {
         "name": "Damage Attack Rate",
         "ability": "Tendril",
         "overall": 51,
         "harlequin": 30,
-        "picked": "8%"
+        "picked": "8%",
+        "augmentId": "item_dark_carnival_affix_bex_tendril_damage_attack_rate"
       },
       {
         "name": "Horror Release Threshold",
         "ability": "Howling Mass",
         "overall": 48,
         "harlequin": 30,
-        "picked": "24%"
+        "picked": "24%",
+        "augmentId": "item_dark_carnival_affix_bex_howling_mass_horror_release_threshold"
       },
       {
         "name": "Chance",
         "ability": "Aggron's Lucky Tibia",
         "overall": 45,
         "harlequin": 33,
-        "picked": "1%"
+        "picked": "1%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_aggrons_lucky_tibia_chance"
       }
     ],
     "bestAllies": [
@@ -4348,14 +4361,16 @@
         "ability": "Miniature Igloo",
         "overall": 56,
         "harlequin": null,
-        "picked": "2%"
+        "picked": "2%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_miniature_igloo_duration_heal"
       },
       {
         "name": "Damage",
         "ability": "Frosty Locket",
         "overall": 51,
         "harlequin": null,
-        "picked": "2%"
+        "picked": "2%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_frosty_locket_damage"
       },
       {
         "name": "Level",
@@ -4369,14 +4384,16 @@
         "ability": "Crystal Nova",
         "overall": 50,
         "harlequin": 28,
-        "picked": "4%"
+        "picked": "4%",
+        "augmentId": "item_dark_carnival_affix_crystal_maiden_crystal_nova_level"
       },
       {
         "name": "Duration",
         "ability": "Frostbite",
         "overall": 48,
         "harlequin": 27,
-        "picked": "23%"
+        "picked": "23%",
+        "augmentId": "item_dark_carnival_affix_crystal_maiden_frostbite_duration"
       }
     ],
     "bestAllies": [
@@ -5452,35 +5469,40 @@
         "ability": "Surge",
         "overall": 55,
         "harlequin": 38,
-        "picked": "11%"
+        "picked": "11%",
+        "augmentId": "item_dark_carnival_affix_dark_seer_surge_trail_radius_trail_move_slow"
       },
       {
         "name": "Max Damage",
         "ability": "Normal Punch",
         "overall": 50,
         "harlequin": 36,
-        "picked": "8%"
+        "picked": "8%",
+        "augmentId": "item_dark_carnival_affix_dark_seer_normal_punch_dc_max_damage"
       },
       {
         "name": "Max Stun Knockback Distance",
         "ability": "Normal Punch",
         "overall": 50,
         "harlequin": null,
-        "picked": "9%"
+        "picked": "9%",
+        "augmentId": "item_dark_carnival_affix_dark_seer_normal_punch_dc_max_stun_knockback_distance"
       },
       {
         "name": "Duration",
         "ability": "Pocket Mirror",
         "overall": 50,
         "harlequin": null,
-        "picked": "3%"
+        "picked": "3%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_pocket_mirror_duration"
       },
       {
         "name": "Level",
         "ability": "Vacuum",
         "overall": 49,
         "harlequin": 39,
-        "picked": "3%"
+        "picked": "3%",
+        "augmentId": "item_dark_carnival_affix_dark_seer_vacuum_dc_level"
       }
     ],
     "bestAllies": [
@@ -6560,35 +6582,40 @@
         "ability": "Solar Guardian",
         "overall": 51,
         "harlequin": 42,
-        "picked": "8%"
+        "picked": "8%",
+        "augmentId": "item_dark_carnival_affix_dawnbreaker_solar_guardian_scepter_aura_duration"
       },
       {
         "name": "Bonuses",
         "ability": "Solar Battery",
         "overall": 50,
         "harlequin": 37,
-        "picked": "4%"
+        "picked": "4%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_solar_battery_bonuses"
       },
       {
         "name": "Level",
         "ability": "Luminosity",
         "overall": 49,
         "harlequin": 40,
-        "picked": "6%"
+        "picked": "6%",
+        "augmentId": "item_dark_carnival_affix_dawnbreaker_luminosity_level"
       },
       {
         "name": "Solar Guardian Pct",
         "ability": "Gleaming Hammer",
         "overall": 45,
         "harlequin": 36,
-        "picked": "3%"
+        "picked": "3%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_gleaming_hammer_solar_guardian_pct"
       },
       {
         "name": "Heal",
         "ability": "Luminosity",
         "overall": 44,
         "harlequin": 34,
-        "picked": "33%"
+        "picked": "33%",
+        "augmentId": "item_dark_carnival_affix_dawnbreaker_luminosity_heal"
       }
     ],
     "bestAllies": [
@@ -7667,35 +7694,40 @@
         "ability": "Shallow Grave",
         "overall": 54,
         "harlequin": 47,
-        "picked": "5%"
+        "picked": "5%",
+        "augmentId": "item_dark_carnival_affix_dazzle_shallow_grave_level"
       },
       {
         "name": "Chance",
         "ability": "Hexbloom Orchid",
         "overall": 54,
         "harlequin": 36,
-        "picked": "3%"
+        "picked": "3%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_hexbloom_orchid_chance"
       },
       {
         "name": "Level",
         "ability": "Poison Touch",
         "overall": 53,
         "harlequin": 45,
-        "picked": "3%"
+        "picked": "3%",
+        "augmentId": "item_dark_carnival_affix_dazzle_poison_touch_level"
       },
       {
         "name": "Heal",
         "ability": "Gravedigger's Cloak",
         "overall": 52,
         "harlequin": null,
-        "picked": "2%"
+        "picked": "2%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_gravediggers_cloak_heal"
       },
       {
         "name": "Damage",
         "ability": "Poison Touch",
         "overall": 48,
         "harlequin": 39,
-        "picked": "21%"
+        "picked": "21%",
+        "augmentId": "item_dark_carnival_affix_dazzle_poison_touch_damage"
       }
     ],
     "bestAllies": [
@@ -8774,21 +8806,24 @@
         "ability": "Side Gunner",
         "overall": 61,
         "harlequin": 44,
-        "picked": "4%"
+        "picked": "4%",
+        "augmentId": "item_dark_carnival_affix_gyrocopter_side_gunner_spawn_ability_dc_sidegunner_fire_rate"
       },
       {
         "name": "Damage",
         "ability": "Napalm Array",
         "overall": 59,
         "harlequin": 47,
-        "picked": "3%"
+        "picked": "3%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_napalm_array_damage"
       },
       {
         "name": "Level",
         "ability": "Rocket Barrage",
         "overall": 52,
         "harlequin": 42,
-        "picked": "3%"
+        "picked": "3%",
+        "augmentId": "item_dark_carnival_affix_gyrocopter_rocket_barrage_level"
       },
       {
         "name": "Count",
@@ -8802,7 +8837,8 @@
         "ability": "Call Down",
         "overall": 50,
         "harlequin": 36,
-        "picked": "1%"
+        "picked": "1%",
+        "augmentId": "item_dark_carnival_affix_gyrocopter_call_down_level"
       }
     ],
     "bestAllies": [
@@ -9881,35 +9917,40 @@
         "ability": "Seed Repeater",
         "overall": 59,
         "harlequin": 47,
-        "picked": "7%"
+        "picked": "7%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_seed_repeater_chance"
       },
       {
         "name": "Distance",
         "ability": "Conifer Caltrops",
         "overall": 54,
         "harlequin": 43,
-        "picked": "6%"
+        "picked": "6%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_conifer_caltrops_distance"
       },
       {
         "name": "Sharpshooter Damage Pct Detonate Radius",
         "ability": "Decoy",
         "overall": 54,
         "harlequin": null,
-        "picked": "1%"
+        "picked": "1%",
+        "augmentId": "item_dark_carnival_affix_hoodwink_decoy_sharpshooter_damage_pct_detonate_radius"
       },
       {
         "name": "Level",
         "ability": "Bushwhack",
         "overall": 53,
         "harlequin": 40,
-        "picked": "3%"
+        "picked": "3%",
+        "augmentId": "item_dark_carnival_affix_hoodwink_bushwhack_level"
       },
       {
         "name": "Base Damage Pct",
         "ability": "Acorn Shot",
         "overall": 46,
         "harlequin": 35,
-        "picked": "33%"
+        "picked": "33%",
+        "augmentId": "item_dark_carnival_affix_hoodwink_acorn_shot_base_damage_pct"
       }
     ],
     "bestAllies": [
@@ -10983,14 +11024,16 @@
         "ability": "Gaster's Focusing Lens",
         "overall": 43,
         "harlequin": null,
-        "picked": "1%"
+        "picked": "1%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_emberfall_gauntlets_attack_damage_burn_duration"
       },
       {
         "name": "Level",
         "ability": "Exort",
         "overall": 43,
         "harlequin": 30,
-        "picked": "6%"
+        "picked": "6%",
+        "augmentId": "item_dark_carnival_affix_invoker_exort_level"
       },
       {
         "name": "Area Of Effect",
@@ -11004,14 +11047,16 @@
         "ability": "Tornado",
         "overall": 41,
         "harlequin": null,
-        "picked": "13%"
+        "picked": "13%",
+        "augmentId": "item_dark_carnival_affix_invoker_tornado_dc_base_damage_travel_distance"
       },
       {
         "name": "Bonus Meteors",
         "ability": "Tarak's Triune Orb",
         "overall": 40,
         "harlequin": 33,
-        "picked": "2%"
+        "picked": "2%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_meteoric_lodestone_bonus_meteors"
       }
     ],
     "bestAllies": [
@@ -12090,35 +12135,40 @@
         "ability": "Wizard's Staff",
         "overall": 67,
         "harlequin": null,
-        "picked": "2%"
+        "picked": "2%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_wizards_staff_empower_duration"
       },
       {
         "name": "Empower Pct",
         "ability": "Wizard's Staff",
         "overall": 62,
         "harlequin": 56,
-        "picked": "3%"
+        "picked": "3%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_wizards_staff_empower_pct"
       },
       {
         "name": "Solar Bind Duration",
         "ability": "Celestial Saddle",
         "overall": 50,
         "harlequin": null,
-        "picked": "2%"
+        "picked": "2%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_celestial_saddle_solar_bind_duration"
       },
       {
         "name": "Wisp Damage",
         "ability": "Will O Wisp",
         "overall": 48,
         "harlequin": 36,
-        "picked": "12%"
+        "picked": "12%",
+        "augmentId": "item_dark_carnival_affix_keeper_of_the_light_will_o_wisp_wisp_damage"
       },
       {
         "name": "Level",
         "ability": "Chakra Magic",
         "overall": 45,
         "harlequin": 39,
-        "picked": "6%"
+        "picked": "6%",
+        "augmentId": "item_dark_carnival_affix_keeper_of_the_light_chakra_magic_level"
       }
     ],
     "bestAllies": [
@@ -13197,14 +13247,16 @@
         "ability": "Echo Slash",
         "overall": 58,
         "harlequin": null,
-        "picked": "2%"
+        "picked": "2%",
+        "augmentId": "item_dark_carnival_affix_kez_echo_slash_falcon_rush_level"
       },
       {
         "name": "Talon Toss Level",
         "ability": "Grappling Claw",
         "overall": 52,
         "harlequin": null,
-        "picked": "2%"
+        "picked": "2%",
+        "augmentId": "item_dark_carnival_affix_kez_grappling_claw_talon_toss_level"
       },
       {
         "name": "Kazurai Katana Shodo Sai Level",
@@ -13218,14 +13270,16 @@
         "ability": "Grappling Claw",
         "overall": 46,
         "harlequin": 34,
-        "picked": "17%"
+        "picked": "17%",
+        "augmentId": "item_dark_carnival_affix_kez_grappling_claw_cast_range_speed"
       },
       {
         "name": "Base Echo Damage",
         "ability": "Falcon Rush",
         "overall": 45,
         "harlequin": 36,
-        "picked": "20%"
+        "picked": "20%",
+        "augmentId": "item_dark_carnival_affix_kez_falcon_rush_base_echo_damage"
       }
     ],
     "bestAllies": [
@@ -14304,14 +14358,16 @@
         "ability": "Ghostship",
         "overall": 57,
         "harlequin": 49,
-        "picked": "13%"
+        "picked": "13%",
+        "augmentId": "item_dark_carnival_affix_kunkka_ghostship_cannon_ball_damage_pct"
       },
       {
         "name": "Duration",
         "ability": "Captain's Wheel",
         "overall": 57,
         "harlequin": 52,
-        "picked": "5%"
+        "picked": "5%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_captains_wheel_duration"
       },
       {
         "name": "Fleet Count",
@@ -14325,14 +14381,16 @@
         "ability": "Ghostship",
         "overall": 54,
         "harlequin": 44,
-        "picked": "2%"
+        "picked": "2%",
+        "augmentId": "item_dark_carnival_affix_kunkka_ghostship_level"
       },
       {
         "name": "Level",
         "ability": "Tidebringer",
         "overall": 50,
         "harlequin": 37,
-        "picked": "4%"
+        "picked": "4%",
+        "augmentId": "item_dark_carnival_affix_kunkka_tidebringer_level"
       }
     ],
     "bestAllies": [
@@ -15411,35 +15469,40 @@
         "ability": "Swan Song Score",
         "overall": 58,
         "harlequin": null,
-        "picked": "2%"
+        "picked": "2%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_swan_song_score_explosion_pct"
       },
       {
         "name": "Frogstomp Damage Pct",
         "ability": "Stomping Metronome",
         "overall": 52,
         "harlequin": 45,
-        "picked": "4%"
+        "picked": "4%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_stomping_metronome_frogstomp_damage_pct"
       },
       {
         "name": "Damage Portion Pct",
         "ability": "Croak Of Genius",
         "overall": 50,
         "harlequin": 40,
-        "picked": "29%"
+        "picked": "29%",
+        "augmentId": "item_dark_carnival_affix_largo_croak_of_genius_damage_portion_pct"
       },
       {
         "name": "Level",
         "ability": "Catchy Lick",
         "overall": 49,
         "harlequin": null,
-        "picked": "2%"
+        "picked": "2%",
+        "augmentId": "item_dark_carnival_affix_largo_catchy_lick_level"
       },
       {
         "name": "Level",
         "ability": "Amphibian Rhapsody",
         "overall": 47,
         "harlequin": 41,
-        "picked": "6%"
+        "picked": "6%",
+        "augmentId": "item_dark_carnival_affix_largo_amphibian_rhapsody_level"
       }
     ],
     "bestAllies": [
@@ -16518,35 +16581,40 @@
         "ability": "Press The Attack",
         "overall": 64,
         "harlequin": 54,
-        "picked": "6%"
+        "picked": "6%",
+        "augmentId": "item_dark_carnival_affix_legion_commander_press_the_attack_radius"
       },
       {
         "name": "Chance",
         "ability": "Stonehall Gauntlet",
         "overall": 63,
         "harlequin": 56,
-        "picked": "3%"
+        "picked": "3%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_stonehall_gauntlet_chance"
       },
       {
         "name": "Level",
         "ability": "Moment Of Courage",
         "overall": 61,
         "harlequin": 54,
-        "picked": "6%"
+        "picked": "6%",
+        "augmentId": "item_dark_carnival_affix_legion_commander_moment_of_courage_level"
       },
       {
         "name": "Bonus Damage",
         "ability": "Gladiators Unite",
         "overall": 61,
         "harlequin": 53,
-        "picked": "18%"
+        "picked": "18%",
+        "augmentId": "item_dark_carnival_affix_legion_commander_gladiators_unite_bonus_damage"
       },
       {
         "name": "Damage",
         "ability": "Pyrebrand",
         "overall": 61,
         "harlequin": 52,
-        "picked": "2%"
+        "picked": "2%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_pyrebrand_damage"
       }
     ],
     "bestAllies": [
@@ -17625,35 +17693,40 @@
         "ability": "Splintered Bolt",
         "overall": 58,
         "harlequin": 44,
-        "picked": "5%"
+        "picked": "5%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_splintered_bolt_damage"
       },
       {
         "name": "Duration",
         "ability": "Flame Cloak",
         "overall": 57,
         "harlequin": 39,
-        "picked": "2%"
+        "picked": "2%",
+        "augmentId": "item_dark_carnival_affix_lina_flame_cloak_flame_cloak_duration"
       },
       {
         "name": "Spell Amp Magic Resistance",
         "ability": "Flame Cloak",
         "overall": 54,
         "harlequin": 42,
-        "picked": "5%"
+        "picked": "5%",
+        "augmentId": "item_dark_carnival_affix_lina_flame_cloak_spell_amp_magic_resistance"
       },
       {
         "name": "Fireballs",
         "ability": "Brightest Core",
         "overall": 52,
         "harlequin": null,
-        "picked": "2%"
+        "picked": "2%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_brightest_core_fireballs"
       },
       {
         "name": "Cast Range",
         "ability": "Dragon Wings",
         "overall": 51,
         "harlequin": 36,
-        "picked": "3%"
+        "picked": "3%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_dancing_dragon_cast_range"
       }
     ],
     "bestAllies": [
@@ -18732,7 +18805,8 @@
         "ability": "Royal Escort Sash",
         "overall": 67,
         "harlequin": null,
-        "picked": "2%"
+        "picked": "2%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_royal_escort_sash_barrier_multiplier"
       },
       {
         "name": "Level",
@@ -18746,14 +18820,16 @@
         "ability": "Special Delivery",
         "overall": 55,
         "harlequin": 49,
-        "picked": "42%"
+        "picked": "42%",
+        "augmentId": "item_dark_carnival_affix_marci_special_delivery_dc_radius_damage"
       },
       {
         "name": "Level",
         "ability": "Bodyguard",
         "overall": 53,
         "harlequin": 45,
-        "picked": "4%"
+        "picked": "4%",
+        "augmentId": "item_dark_carnival_affix_marci_bodyguard_level"
       },
       {
         "name": "Level",
@@ -19839,35 +19915,40 @@
         "ability": "Colosseum",
         "overall": 71,
         "harlequin": 70,
-        "picked": "3%"
+        "picked": "3%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_colosseum_ring_count"
       },
       {
         "name": "Level",
         "ability": "Arena Of Blood",
         "overall": 56,
         "harlequin": 50,
-        "picked": "3%"
+        "picked": "3%",
+        "augmentId": "item_dark_carnival_affix_mars_arena_of_blood_dc_level"
       },
       {
         "name": "Arena Kill Buff",
         "ability": "Arena Of Blood",
         "overall": 56,
         "harlequin": 48,
-        "picked": "15%"
+        "picked": "15%",
+        "augmentId": "item_dark_carnival_affix_mars_arena_of_blood_dc_arena_kill_buff"
       },
       {
         "name": "Level",
         "ability": "Spear",
         "overall": 50,
         "harlequin": 43,
-        "picked": "3%"
+        "picked": "3%",
+        "augmentId": "item_dark_carnival_affix_mars_spear_dc_level"
       },
       {
         "name": "Bonus Knockback Distance",
         "ability": "Total Rebuke",
         "overall": 47,
         "harlequin": null,
-        "picked": "2%"
+        "picked": "2%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_total_rebuke_bonus_knockback_distance"
       }
     ],
     "bestAllies": [
@@ -20953,21 +21034,24 @@
         "ability": "Leap",
         "overall": 52,
         "harlequin": 36,
-        "picked": "3%"
+        "picked": "3%",
+        "augmentId": "item_dark_carnival_affix_mirana_leap_level"
       },
       {
         "name": "Level",
         "ability": "Arrow",
         "overall": 51,
         "harlequin": null,
-        "picked": "3%"
+        "picked": "3%",
+        "augmentId": "item_dark_carnival_affix_mirana_arrow_level"
       },
       {
         "name": "Duration",
         "ability": "Solar Flare",
         "overall": 50,
         "harlequin": null,
-        "picked": "28%"
+        "picked": "28%",
+        "augmentId": "item_dark_carnival_affix_mirana_solar_flare_duration"
       },
       {
         "name": "Cooldown and Mana",
@@ -22053,35 +22137,40 @@
         "ability": "Revenant Charm",
         "overall": 66,
         "harlequin": null,
-        "picked": "1%"
+        "picked": "1%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_revenant_charm_base_attack_time"
       },
       {
         "name": "Level",
         "ability": "Pierce The Veil",
         "overall": 64,
         "harlequin": 54,
-        "picked": "1%"
+        "picked": "1%",
+        "augmentId": "item_dark_carnival_affix_muerta_pierce_the_veil_level"
       },
       {
         "name": "Damage Knockback Distance",
         "ability": "Spectral Blast",
         "overall": 59,
         "harlequin": 49,
-        "picked": "3%"
+        "picked": "3%",
+        "augmentId": "item_dark_carnival_affix_muerta_spectral_blast_damage_knockback_distance"
       },
       {
         "name": "Cooldown and Mana",
         "ability": "Spectral Blast",
         "overall": 56,
         "harlequin": 44,
-        "picked": "3%"
+        "picked": "3%",
+        "augmentId": "item_dark_carnival_affix_muerta_spectral_blast_AbilityCooldown_AbilityManaCost"
       },
       {
         "name": "Level",
         "ability": "The Calling",
         "overall": 54,
         "harlequin": null,
-        "picked": "2%"
+        "picked": "2%",
+        "augmentId": "item_dark_carnival_affix_muerta_the_calling_level"
       }
     ],
     "bestAllies": [
@@ -23160,35 +23249,40 @@
         "ability": "False Prophet's Manuscripts",
         "overall": 77,
         "harlequin": 76,
-        "picked": "3%"
+        "picked": "3%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_false_prophets_manuscripts_damage_amp"
       },
       {
         "name": "Cooldown and Mana",
         "ability": "Rain Of Destiny",
         "overall": 55,
         "harlequin": 43,
-        "picked": "19%"
+        "picked": "19%",
+        "augmentId": "item_dark_carnival_affix_oracle_rain_of_destiny_dc_AbilityCooldown_AbilityManaCost"
       },
       {
         "name": "Level",
         "ability": "False Promise",
         "overall": 54,
         "harlequin": 47,
-        "picked": "2%"
+        "picked": "2%",
+        "augmentId": "item_dark_carnival_affix_oracle_false_promise_dc_level"
       },
       {
         "name": "Damage Duration Radius",
         "ability": "Rain Of Destiny",
         "overall": 54,
         "harlequin": 43,
-        "picked": "20%"
+        "picked": "20%",
+        "augmentId": "item_dark_carnival_affix_oracle_rain_of_destiny_dc_damage_duration_radius"
       },
       {
         "name": "Level",
         "ability": "Purifying Flames",
         "overall": 50,
         "harlequin": 40,
-        "picked": "5%"
+        "picked": "5%",
+        "augmentId": "item_dark_carnival_affix_oracle_purifying_flames_dc_level"
       }
     ],
     "bestAllies": [
@@ -24267,35 +24361,40 @@
         "ability": "Barbed Plate",
         "overall": 50,
         "harlequin": 40,
-        "picked": "3%"
+        "picked": "3%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_barbed_plate_damage"
       },
       {
         "name": "Damage Per Second Width Length",
         "ability": "Flamethrower",
         "overall": 50,
         "harlequin": 34,
-        "picked": "14%"
+        "picked": "14%",
+        "augmentId": "item_dark_carnival_affix_shredder_flamethrower_damage_per_second_width_length"
       },
       {
         "name": "Duration",
         "ability": "Flamethrower",
         "overall": 49,
         "harlequin": 34,
-        "picked": "12%"
+        "picked": "12%",
+        "augmentId": "item_dark_carnival_affix_shredder_flamethrower_duration"
       },
       {
         "name": "Damage",
         "ability": "Chakram",
         "overall": 48,
         "harlequin": 37,
-        "picked": "47%"
+        "picked": "47%",
+        "augmentId": "item_dark_carnival_affix_shredder_chakram_damage"
       },
       {
         "name": "Mana Restore",
         "ability": "Exposure Therapy",
         "overall": 47,
         "harlequin": 33,
-        "picked": "27%"
+        "picked": "27%",
+        "augmentId": "item_dark_carnival_affix_shredder_exposure_therapy_mana_restore"
       }
     ],
     "bestAllies": [
@@ -25374,35 +25473,40 @@
         "ability": "Lil Shredder",
         "overall": 57,
         "harlequin": 52,
-        "picked": "9%"
+        "picked": "9%",
+        "augmentId": "item_dark_carnival_affix_snapfire_lil_shredder_level"
       },
       {
         "name": "Extra Targets",
         "ability": "Spread Shooter",
         "overall": 55,
         "harlequin": 43,
-        "picked": "8%"
+        "picked": "8%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_spread_shooter_extra_targets"
       },
       {
         "name": "Level",
         "ability": "Scatterblast",
         "overall": 48,
         "harlequin": null,
-        "picked": "2%"
+        "picked": "2%",
+        "augmentId": "item_dark_carnival_affix_snapfire_scatterblast_level"
       },
       {
         "name": "Level",
         "ability": "Firesnap Cookie",
         "overall": 48,
         "harlequin": 39,
-        "picked": "2%"
+        "picked": "2%",
+        "augmentId": "item_dark_carnival_affix_snapfire_firesnap_cookie_level"
       },
       {
         "name": "Buffed Attacks",
         "ability": "Lil Shredder",
         "overall": 44,
         "harlequin": 34,
-        "picked": "40%"
+        "picked": "40%",
+        "augmentId": "item_dark_carnival_affix_snapfire_lil_shredder_buffed_attacks"
       }
     ],
     "bestAllies": [
@@ -26481,35 +26585,40 @@
         "ability": "Gatling Core",
         "overall": 60,
         "harlequin": 46,
-        "picked": "1%"
+        "picked": "1%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_gatling_core_stacks"
       },
       {
         "name": "Captain Agility Gain",
         "ability": "Training Scope",
         "overall": 58,
         "harlequin": 50,
-        "picked": "6%"
+        "picked": "6%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_training_scope_captain_agility_gain"
       },
       {
         "name": "Bleed",
         "ability": "Flightless Tachi",
         "overall": 57,
         "harlequin": 47,
-        "picked": "1%"
+        "picked": "1%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_kazurai_katana_bleed"
       },
       {
         "name": "Attack Speed",
         "ability": "Gatling Core",
         "overall": 56,
         "harlequin": 41,
-        "picked": "1%"
+        "picked": "1%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_gatling_core_attack_speed"
       },
       {
         "name": "Fire Rate",
         "ability": "Side Gunner",
         "overall": 53,
         "harlequin": 43,
-        "picked": "1%"
+        "picked": "1%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_side_gunner_fire_rate"
       }
     ],
     "bestAllies": [
@@ -27588,35 +27697,40 @@
         "ability": "Bulldoze",
         "overall": 39,
         "harlequin": 25,
-        "picked": "9%"
+        "picked": "9%",
+        "augmentId": "item_dark_carnival_affix_spirit_breaker_bulldoze_damage_barrier"
       },
       {
         "name": "Level",
         "ability": "Charge Of Darkness",
         "overall": 34,
         "harlequin": 26,
-        "picked": "8%"
+        "picked": "8%",
+        "augmentId": "item_dark_carnival_affix_spirit_breaker_charge_of_darkness_level"
       },
       {
         "name": "Damage",
         "ability": "Greater Bash",
         "overall": 34,
         "harlequin": 21,
-        "picked": "26%"
+        "picked": "26%",
+        "augmentId": "item_dark_carnival_affix_spirit_breaker_greater_bash_damage"
       },
       {
         "name": "Chance Pct",
         "ability": "Greater Bash",
         "overall": 33,
         "harlequin": 20,
-        "picked": "23%"
+        "picked": "23%",
+        "augmentId": "item_dark_carnival_affix_spirit_breaker_greater_bash_chance_pct"
       },
       {
         "name": "Movement Speed",
         "ability": "Bulldoze",
         "overall": 33,
         "harlequin": 20,
-        "picked": "19%"
+        "picked": "19%",
+        "augmentId": "item_dark_carnival_affix_spirit_breaker_bulldoze_movement_speed"
       }
     ],
     "bestAllies": [
@@ -28697,14 +28811,16 @@
         "ability": "Reactive Tazer",
         "overall": 51,
         "harlequin": 41,
-        "picked": "3%"
+        "picked": "3%",
+        "augmentId": "item_dark_carnival_affix_techies_reactive_tazer_level"
       },
       {
         "name": "Heal",
         "ability": "Medic Spring",
         "overall": 48,
         "harlequin": null,
-        "picked": "2%"
+        "picked": "2%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_medic_spring_heal"
       },
       {
         "name": "Level",
@@ -29797,35 +29913,40 @@
         "ability": "Berserkers Rage",
         "overall": 53,
         "harlequin": 52,
-        "picked": "2%"
+        "picked": "2%",
+        "augmentId": "item_dark_carnival_affix_troll_warlord_berserkers_rage_level"
       },
       {
         "name": "Level",
         "ability": "Fervor",
         "overall": 51,
         "harlequin": null,
-        "picked": "4%"
+        "picked": "4%",
+        "augmentId": "item_dark_carnival_affix_troll_warlord_fervor_level"
       },
       {
         "name": "Max Stacks",
         "ability": "Fervor",
         "overall": 49,
         "harlequin": 42,
-        "picked": "3%"
+        "picked": "3%",
+        "augmentId": "item_dark_carnival_affix_troll_warlord_fervor_max_stacks"
       },
       {
         "name": "Whirling Axes Damage",
         "ability": "Whirling Axes Ranged",
         "overall": 48,
         "harlequin": 42,
-        "picked": "37%"
+        "picked": "37%",
+        "augmentId": "item_dark_carnival_affix_troll_warlord_whirling_axes_level"
       },
       {
         "name": "Whirling Axes Cooldown and Mana",
         "ability": "Whirling Axes Ranged",
         "overall": 47,
         "harlequin": 40,
-        "picked": "42%"
+        "picked": "42%",
+        "augmentId": "item_dark_carnival_affix_troll_warlord_whirling_axes_AbilityCooldown_AbilityManaCost"
       }
     ],
     "bestAllies": [
@@ -30904,35 +31025,40 @@
         "ability": "Rampage Paws",
         "overall": 56,
         "harlequin": 46,
-        "picked": "3%"
+        "picked": "3%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_rampage_paws_interval"
       },
       {
         "name": "Stacks Applied",
         "ability": "Dirty Claws",
         "overall": 42,
         "harlequin": 35,
-        "picked": "2%"
+        "picked": "2%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_dirty_claws_stacks_applied"
       },
       {
         "name": "Cub Swipes Modifier",
         "ability": "Bear Scout's Sash",
         "overall": 42,
         "harlequin": 41,
-        "picked": "3%"
+        "picked": "3%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_bear_scouts_sash_cub_swipes_modifier"
       },
       {
         "name": "Max Attacks",
         "ability": "Overpower",
         "overall": 42,
         "harlequin": 31,
-        "picked": "11%"
+        "picked": "11%",
+        "augmentId": "item_dark_carnival_affix_ursa_overpower_max_attacks"
       },
       {
         "name": "Max Swipe Stack",
         "ability": "Fury Swipes",
         "overall": 39,
         "harlequin": 28,
-        "picked": "28%"
+        "picked": "28%",
+        "augmentId": "item_dark_carnival_affix_ursa_fury_swipes_dc_damage_per_stack"
       }
     ],
     "bestAllies": [
@@ -32011,35 +32137,40 @@
         "ability": "Spiteblood Gland",
         "overall": 54,
         "harlequin": 43,
-        "picked": "2%"
+        "picked": "2%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_spiteblood_gland_plague_damage_pct"
       },
       {
         "name": "Level",
         "ability": "Noxious Plague",
         "overall": 53,
         "harlequin": null,
-        "picked": "2%"
+        "picked": "2%",
+        "augmentId": "item_dark_carnival_affix_venomancer_noxious_plague_level"
       },
       {
         "name": "Level",
         "ability": "Snakekiss",
         "overall": 48,
         "harlequin": 44,
-        "picked": "4%"
+        "picked": "4%",
+        "augmentId": "item_dark_carnival_affix_venomancer_snakekiss_level"
       },
       {
         "name": "Health Loss Pct",
         "ability": "Spiteblood Gland",
         "overall": 48,
         "harlequin": 41,
-        "picked": "2%"
+        "picked": "2%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_spiteblood_gland_health_loss_pct"
       },
       {
         "name": "Spread Count",
         "ability": "Noxious Plague",
         "overall": 47,
         "harlequin": null,
-        "picked": "2%"
+        "picked": "2%",
+        "augmentId": "item_dark_carnival_affix_venomancer_noxious_plague_spread_count"
       }
     ],
     "bestAllies": [
@@ -33118,35 +33249,40 @@
         "ability": "Resonant Pulse",
         "overall": 49,
         "harlequin": 36,
-        "picked": "13%"
+        "picked": "13%",
+        "augmentId": "item_dark_carnival_affix_void_spirit_resonant_pulse_dc_scepter_mark_pct"
       },
       {
         "name": "Remnant Effectiveness Pct",
         "ability": "Aether Echoes",
         "overall": 46,
         "harlequin": 44,
-        "picked": "2%"
+        "picked": "2%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_aether_echoes_remnant_effectiveness_pct"
       },
       {
         "name": "Level",
         "ability": "Astral Step",
         "overall": 44,
         "harlequin": null,
-        "picked": "2%"
+        "picked": "2%",
+        "augmentId": "item_dark_carnival_affix_void_spirit_astral_step_level"
       },
       {
         "name": "Level",
         "ability": "Dissimilate",
         "overall": 44,
         "harlequin": 33,
-        "picked": "3%"
+        "picked": "3%",
+        "augmentId": "item_dark_carnival_affix_void_spirit_dissimilate_level"
       },
       {
         "name": "Level",
         "ability": "Resonant Pulse",
         "overall": 44,
         "harlequin": null,
-        "picked": "4%"
+        "picked": "4%",
+        "augmentId": "item_dark_carnival_affix_void_spirit_resonant_pulse_dc_level"
       }
     ],
     "bestAllies": [
@@ -34225,35 +34361,40 @@
         "ability": "Shackleshot",
         "overall": 62,
         "harlequin": 54,
-        "picked": "2%"
+        "picked": "2%",
+        "augmentId": "item_dark_carnival_affix_windrunner_shackleshot_dc_level"
       },
       {
         "name": "Attack Damage Pct",
         "ability": "Bladed Fletchettes",
         "overall": 56,
         "harlequin": 46,
-        "picked": "16%"
+        "picked": "16%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_bladed_fletchettes_attack_damage_pct"
       },
       {
         "name": "Level",
         "ability": "Focusfire",
         "overall": 52,
         "harlequin": 49,
-        "picked": "2%"
+        "picked": "2%",
+        "augmentId": "item_dark_carnival_affix_windrunner_focusfire_dc_level"
       },
       {
         "name": "Attacks Per Second",
         "ability": "Scattering Prism",
         "overall": 50,
         "harlequin": null,
-        "picked": "5%"
+        "picked": "5%",
+        "souvenirAugmentId": "item_dark_carnival_affix_relic_scattering_prism_attacks_per_second"
       },
       {
         "name": "Movespeed Bonus Pct",
         "ability": "Windrun",
         "overall": 50,
         "harlequin": 42,
-        "picked": "23%"
+        "picked": "23%",
+        "augmentId": "item_dark_carnival_affix_windrunner_windrun_dc_movespeed_bonus_pct"
       }
     ],
     "bestAllies": [

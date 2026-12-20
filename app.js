@@ -7,11 +7,55 @@
     return;
   }
 
-  const { strategy, heroes, icons = {}, guides = {} } = DATA;
+  const { strategy, heroes, icons = {}, guides = {}, catalog = {} } = DATA;
   const heroByName = Object.fromEntries(heroes.map((h) => [h.name, h]));
   const heroBySlug = Object.fromEntries(heroes.map((h) => [h.slug, h]));
 
-  const souvIconUrl = (name) => (name && icons.souvenirs && icons.souvenirs[name]) || null;
+  const souvenirsMap = catalog.souvenirs || {};
+  const souvenirByName = catalog.souvenirByName || {};
+  const augmentsMap = catalog.augments || {};
+  const saugMap = Object.fromEntries((catalog.souvenirAugments || []).map((sa) => [sa.id, sa]));
+  const heroPools = catalog.heroPools || {};
+
+  // Index hero ability augments by heroSlug for O(1) lookup
+  const heroAugmentsBySlug = {};
+  for (const a of Object.values(augmentsMap)) {
+    (heroAugmentsBySlug[a.heroSlug] ||= []).push(a);
+  }
+
+  function getSouvenirByName(name) {
+    if (!name) return null;
+    const id = souvenirByName[String(name).toLowerCase()];
+    return id ? souvenirsMap[id] : null;
+  }
+
+  function getEntity(type, id) {
+    if (type === "souvenir") return souvenirsMap[id] || getSouvenirByName(id);
+    if (type === "augment") return augmentsMap[id] || null;
+    if (type === "saugment") return saugMap[id] || null;
+    return null;
+  }
+
+  function resolveTopAugmentEntity(heroSlug, ta) {
+    if (!ta) return null;
+    if (ta.augmentId && augmentsMap[ta.augmentId]) return { type: "augment", id: ta.augmentId, item: augmentsMap[ta.augmentId] };
+    if (ta.souvenirAugmentId && saugMap[ta.souvenirAugmentId]) return { type: "saugment", id: ta.souvenirAugmentId, item: saugMap[ta.souvenirAugmentId] };
+    // Fallback: match hero ability augments by ability name
+    const abNorm = String(ta.ability || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const list = heroAugmentsBySlug[heroSlug] || [];
+    const hit = list.find((a) => a.ability.toLowerCase().replace(/[^a-z0-9]/g, "") === abNorm);
+    if (hit) return { type: "augment", id: hit.id, item: hit };
+    // Or if ability is actually a Souvenir name
+    const souv = getSouvenirByName(ta.ability);
+    if (souv) return { type: "souvenir", id: souv.id, item: souv };
+    return null;
+  }
+
+  const souvIconUrl = (name) => {
+    const s = getSouvenirByName(name);
+    if (s && s.icon) return s.icon;
+    return (name && icons.souvenirs && icons.souvenirs[name]) || null;
+  };
   const augIconUrl = (heroSlug, ability) => {
     if (!ability) return null;
     if (icons.augments && heroSlug && icons.augments[`${heroSlug}::${ability}`]) {
@@ -20,6 +64,8 @@
     if (icons.augmentsByAbility && icons.augmentsByAbility[ability.toLowerCase()]) {
       return icons.augmentsByAbility[ability.toLowerCase()];
     }
+    const souv = getSouvenirByName(ability);
+    if (souv && souv.icon) return souv.icon;
     return null;
   };
   const souvImg = (name, cls = "w-5 h-5") => {
@@ -30,6 +76,38 @@
     const u = augIconUrl(heroSlug, ability);
     return u ? `<img src="${esc(u)}" alt="" class="${cls} rounded-full object-cover shrink-0 border border-[var(--border-strong)]" loading="lazy" />` : "";
   };
+
+  function souvLinkHtml(name, { imgCls = "w-5 h-5", textCls = "text-[var(--fg)] font-medium", extra = "" } = {}) {
+    if (!name) return `<span class="text-[var(--fg-dim)]">—</span>`;
+    const s = getSouvenirByName(name);
+    if (!s) return `<span class="inline-flex items-center gap-1.5">${souvImg(name, imgCls)}<span class="${textCls}">${esc(name)}</span>${extra}</span>`;
+    return `<span class="entity-link" data-entity-type="souvenir" data-entity-id="${esc(s.id)}">${souvImg(name, imgCls)}<span class="entity-name ${textCls}">${esc(s.name)}</span>${extra}</span>`;
+  }
+
+  function augLinkHtml(heroSlug, ta, { imgCls = "w-5 h-5", showAbility = true } = {}) {
+    if (!ta) return `<span class="text-[var(--fg-dim)]">—</span>`;
+    const ref = resolveTopAugmentEntity(heroSlug, ta);
+    const abText = showAbility && ta.ability ? ` <span class="text-[var(--fg-dim)]">· ${esc(ta.ability)}</span>` : "";
+    const icon = augImg(heroSlug, ta.ability, imgCls);
+    if (!ref) return `<span class="inline-flex items-center gap-1.5">${icon}<span>${esc(ta.name)}${abText}</span></span>`;
+    return `<span class="entity-link" data-entity-type="${esc(ref.type)}" data-entity-id="${esc(ref.id)}">${icon}<span class="entity-name text-[var(--fg)] font-medium">${esc(ta.name)}</span>${abText}</span>`;
+  }
+
+  function abilityAugLinkHtml(heroSlug, abilityName, { imgCls = "w-4.5 h-4.5" } = {}) {
+    if (!abilityName) return `<span class="text-[var(--fg-dim)]">—</span>`;
+    const souv = getSouvenirByName(abilityName);
+    if (souv) {
+      return `<span class="entity-link" data-entity-type="souvenir" data-entity-id="${esc(souv.id)}">${souvImg(souv.name, imgCls)}<span class="entity-name tag-muted">${esc(abilityName)}</span></span>`;
+    }
+    const abNorm = abilityName.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const list = heroAugmentsBySlug[heroSlug] || [];
+    const hit = list.find((a) => a.ability.toLowerCase().replace(/[^a-z0-9]/g, "") === abNorm || a.ability.toLowerCase().includes(abilityName.toLowerCase()));
+    const icon = augImg(heroSlug, abilityName, imgCls);
+    if (hit) {
+      return `<span class="entity-link" data-entity-type="augment" data-entity-id="${esc(hit.id)}">${icon}<span class="entity-name tag-muted">${esc(abilityName)}</span></span>`;
+    }
+    return `<span class="inline-flex items-center gap-1.5">${icon}<span class="tag-muted">${esc(abilityName)}</span></span>`;
+  }
 
   const state = {
     activeTab: "overview",
@@ -43,11 +121,17 @@
     heroSort: "wr-desc",
     selectedHeroSlug: null,
     heroSubtab: "overview",
+    heroCatalogFilter: "",
+    showFlexSouvenirs: false,
     heroSlideIdx: 1,
+    itemDetail: null, // { type, id }
+    returnView: null, // { tab, heroSlug, heroSubtab }
     npcFilter: "all",
     showHarlequinRow: true,
     explorerMode: "souvenirs",
     explorerQuery: "",
+    explorerSouvScope: "all",
+    explorerAugHero: "all",
     explorerNpc: "Crumpy",
     guideAntiqueRole: "all",
     guideHeroQuery: "",
@@ -185,9 +269,21 @@
       explorer: "Souvenirs & NPCs",
       strategy: "Difficulty & Strategy",
       guides: "Guides & Meta Builds",
+      "item-detail": "Details",
     };
 
-    if (state.activeTab === "heroes" && state.selectedHeroSlug) {
+    if (state.activeTab === "item-detail" && state.itemDetail) {
+      const ent = getEntity(state.itemDetail.type, state.itemDetail.id);
+      const kindLbl = state.itemDetail.type === "souvenir" ? "souvenirs" : "augments";
+      bc.innerHTML = `
+        <button id="bcBackFromItem" class="text-[var(--fg-dim)] hover:text-[var(--fg)] transition-colors cursor-pointer">← back</button>
+        <span class="text-[var(--fg-dim)] opacity-40">/</span>
+        <span class="text-[var(--fg-dim)]">${kindLbl}</span>
+        <span class="text-[var(--fg-dim)] opacity-40">/</span>
+        <span class="font-medium text-[var(--fg)] truncate">${esc(ent?.name || "Item")}</span>`;
+      act.innerHTML = `<span class="hidden sm:inline font-mono text-[11px] text-[var(--fg-dim)]">Valve game files</span>`;
+      document.getElementById("bcBackFromItem").addEventListener("click", goBackFromItemDetail);
+    } else if (state.activeTab === "heroes" && state.selectedHeroSlug) {
       const h = heroBySlug[state.selectedHeroSlug];
       bc.innerHTML = `
         <button id="bcHeroes" class="text-[var(--fg-dim)] hover:text-[var(--fg)] transition-colors cursor-pointer">heroes</button>
@@ -333,18 +429,11 @@
           <td class="num">${deltaHtml(h.winRateDelta)}</td>
           <td class="num text-[var(--fg-dim)]">${esc(h.totalGames)}</td>
           <td class="num font-mono text-[var(--fg-muted)]">${h.survivalByRound["Encore"] ?? "—"}%</td>
-          <td>
-            <div class="flex items-center gap-2 whitespace-nowrap">
-              ${souvImg(s1?.name, "w-5 h-5")}
-              <span class="text-[var(--fg)]">${esc(s1?.name || "—")}</span>
-              <span class="font-mono text-[var(--fg-dim)]">${s1?.overall ?? "—"}%</span>
-            </div>
+          <td class="whitespace-nowrap">
+            ${souvLinkHtml(s1?.name, { imgCls: "w-5 h-5", extra: ` <span class="font-mono text-[var(--fg-dim)]">${s1?.overall ?? "—"}%</span>` })}
           </td>
-          <td>
-            <div class="flex items-center gap-2 whitespace-nowrap">
-              ${augImg(h.slug, a1?.ability, "w-5 h-5")}
-              <span class="text-[var(--fg-muted)]">${esc(a1?.name || "—")} <span class="text-[var(--fg-dim)]">· ${esc(a1?.ability || "")}</span></span>
-            </div>
+          <td class="whitespace-nowrap">
+            ${augLinkHtml(h.slug, a1, { imgCls: "w-5 h-5", showAbility: true })}
           </td>
           <td class="whitespace-nowrap text-[var(--fg-muted)]">${esc(ally1?.hero || "—")} ${deltaHtml(ally1?.delta)}</td>
         </tr>`;
@@ -366,6 +455,7 @@
   });
 
   document.querySelector("#overviewLeaderboard tbody").addEventListener("click", (e) => {
+    if (e.target.closest("[data-entity-type]")) return;
     const tr = e.target.closest("tr[data-hero]");
     if (tr) openHeroDetail(tr.dataset.hero);
   });
@@ -548,8 +638,8 @@
             <td class="num font-mono text-[var(--fg-muted)]">${h.survivalByRound["Boss 2"] ?? "—"}%</td>
             <td class="num font-mono text-[var(--fg-muted)]">${h.survivalByRound["Finale"] ?? "—"}%</td>
             <td class="num font-mono text-[var(--fg)]">${h.survivalByRound["Encore"] ?? "—"}%</td>
-            <td><div class="flex items-center gap-1.5 whitespace-nowrap">${souvImg(s1?.name, "w-4.5 h-4.5")}<span>${esc(s1?.name || "—")}</span></div></td>
-            <td class="text-[var(--fg-muted)]">${p1 ? `<div class="flex items-center gap-1.5 whitespace-nowrap"><span class="flex -space-x-1">${souvImg(p1.souvenir1, "w-4.5 h-4.5")}${souvImg(p1.souvenir2, "w-4.5 h-4.5")}</span><span>${esc(p1.souvenir1)} + ${esc(p1.souvenir2)}</span></div>` : "—"}</td>
+            <td class="whitespace-nowrap">${souvLinkHtml(s1?.name, { imgCls: "w-4.5 h-4.5" })}</td>
+            <td class="whitespace-nowrap text-[var(--fg-muted)]">${p1 ? `<div class="inline-flex items-center gap-1.5">${souvLinkHtml(p1.souvenir1, { imgCls: "w-4.5 h-4.5" })}<span class="text-[var(--fg-dim)]">+</span>${souvLinkHtml(p1.souvenir2, { imgCls: "w-4.5 h-4.5" })}</div>` : "—"}</td>
           </tr>`;
         })
         .join("");
@@ -573,6 +663,7 @@
     renderHeroesDirectory();
   });
   document.querySelector("#heroFullTable tbody").addEventListener("click", (e) => {
+    if (e.target.closest("[data-entity-type]")) return;
     const tr = e.target.closest("tr[data-hero]");
     if (tr) openHeroDetail(tr.dataset.hero);
   });
@@ -707,8 +798,9 @@
 
       <div class="underline-tabs" id="heroSubtabs">
         <button class="underline-tab ${state.heroSubtab === "overview" ? "active" : ""}" data-sub="overview">Overview</button>
+        <button class="underline-tab ${state.heroSubtab === "catalog" ? "active" : ""}" data-sub="catalog">All Souvenirs &amp; Augments</button>
+        <button class="underline-tab ${state.heroSubtab === "souvenirs" ? "active" : ""}" data-sub="souvenirs">Top Win-Rate Builds</button>
         <button class="underline-tab ${state.heroSubtab === "rounds" ? "active" : ""}" data-sub="rounds">Per-Round Stats</button>
-        <button class="underline-tab ${state.heroSubtab === "souvenirs" ? "active" : ""}" data-sub="souvenirs">Souvenirs &amp; Augments</button>
         <button class="underline-tab ${state.heroSubtab === "npcs" ? "active" : ""}" data-sub="npcs">NPC Strategy</button>
         <button class="underline-tab ${state.heroSubtab === "slides" ? "active" : ""}" data-sub="slides">Visual Cheat Sheets</button>
       </div>
@@ -755,15 +847,16 @@
             <h3 class="text-[13px] font-semibold mb-2">Build Summary</h3>
             <table class="min-table">
               <tbody>
-                <tr><td class="text-[var(--fg-dim)] w-40">Top Starting Souvenir</td><td class="font-medium text-[var(--fg)]"><div class="flex items-center gap-2">${souvImg(s1?.name, "w-5 h-5")}<span>${esc(s1?.name || "—")}</span></div></td><td class="num">${pctHtml(s1?.overall)} <span class="text-[var(--fg-dim)] font-mono">H+ ${s1?.harlequin ?? "—"}%</span></td></tr>
-                <tr><td class="text-[var(--fg-dim)]">Augment to Chase</td><td colspan="2" class="text-[var(--fg)]"><div class="flex items-center gap-2">${augImg(hero.slug, s1?.augmentToChase, "w-5 h-5")}<span>${esc(s1?.augmentToChase || "—")}</span></div></td></tr>
-                <tr><td class="text-[var(--fg-dim)]">Best Souvenir Pair</td><td class="text-[var(--fg)]">${p1 ? `<div class="flex items-center gap-2"><span class="flex -space-x-1.5">${souvImg(p1.souvenir1, "w-5 h-5")}${souvImg(p1.souvenir2, "w-5 h-5")}</span><span>${esc(p1.souvenir1)} + ${esc(p1.souvenir2)}</span></div>` : "—"}</td><td class="num">${pctHtml(p1?.overall)} <span class="text-[var(--fg-dim)] font-mono">${esc(p1?.peakDmg || "")}</span></td></tr>
-                <tr><td class="text-[var(--fg-dim)]">Top Augment</td><td class="text-[var(--fg)]"><div class="flex items-center gap-2">${augImg(hero.slug, a1?.ability, "w-5 h-5")}<span>${esc(a1?.name || "—")} <span class="text-[var(--fg-dim)]">(${esc(a1?.ability || "")})</span></span></div></td><td class="num">${pctHtml(a1?.overall)}</td></tr>
+                <tr><td class="text-[var(--fg-dim)] w-40">Top Starting Souvenir</td><td>${souvLinkHtml(s1?.name, { imgCls: "w-5 h-5" })}</td><td class="num">${pctHtml(s1?.overall)} <span class="text-[var(--fg-dim)] font-mono">H+ ${s1?.harlequin ?? "—"}%</span></td></tr>
+                <tr><td class="text-[var(--fg-dim)]">Augment to Chase</td><td colspan="2">${abilityAugLinkHtml(hero.slug, s1?.augmentToChase, { imgCls: "w-5 h-5" })}</td></tr>
+                <tr><td class="text-[var(--fg-dim)]">Best Souvenir Pair</td><td>${p1 ? `<div class="inline-flex flex-wrap items-center gap-1.5">${souvLinkHtml(p1.souvenir1, { imgCls: "w-5 h-5" })}<span class="text-[var(--fg-dim)]">+</span>${souvLinkHtml(p1.souvenir2, { imgCls: "w-5 h-5" })}</div>` : "—"}</td><td class="num">${pctHtml(p1?.overall)} <span class="text-[var(--fg-dim)] font-mono">${esc(p1?.peakDmg || "")}</span></td></tr>
+                <tr><td class="text-[var(--fg-dim)]">Top Augment</td><td>${augLinkHtml(hero.slug, a1, { imgCls: "w-5 h-5", showAbility: true })}</td><td class="num">${pctHtml(a1?.overall)}</td></tr>
                 <tr><td class="text-[var(--fg-dim)]">Skill Builds</td><td colspan="2" class="font-mono text-[var(--fg-muted)]">Primary ${esc(primarySb)} · Secondary ${esc(secondarySb)}</td></tr>
               </tbody>
             </table>
-            <div class="mt-4">
-              <button class="btn-outline" id="openSlide2Quick">Inspect Shop Items, Skill Order &amp; Antiques Slide →</button>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button class="btn-solid" id="openHeroCatalogQuick">All ${esc(hero.name)} Souvenirs &amp; Augments</button>
+              <button class="btn-outline" id="openSlide2Quick">Shop Items, Skills &amp; Antiques Slide →</button>
             </div>
           </div>
 
@@ -809,10 +902,157 @@
       body.querySelectorAll("[data-jump-hero]").forEach((el) => {
         el.addEventListener("click", () => openHeroDetail(el.dataset.jumpHero));
       });
+      document.getElementById("openHeroCatalogQuick")?.addEventListener("click", () => {
+        state.heroSubtab = "catalog";
+        renderHeroDetail(hero);
+      });
       document.getElementById("openSlide2Quick")?.addEventListener("click", () => {
         state.heroSubtab = "slides";
         state.heroSlideIdx = 1;
         renderHeroDetail(hero);
+      });
+    } else if (state.heroSubtab === "catalog") {
+      const pool = heroPools[hero.slug] || { coreSouvenirs: [], flexSouvenirs: [] };
+      const s3BySouv = Object.fromEntries(hero.startingSouvenirs.map((s) => [s.name.toLowerCase(), s]));
+
+      const allCore = pool.coreSouvenirs.map((id) => souvenirsMap[id]).filter(Boolean);
+      const exclusiveSouvs = allCore.filter((s) => s.exclusiveHero === hero.slug);
+      const sharedCoreSouvs = allCore.filter((s) => s.exclusiveHero !== hero.slug);
+      const flexSouvs = pool.flexSouvenirs.map((id) => souvenirsMap[id]).filter(Boolean);
+
+      const souvCardHtml = (s, isExcl) => {
+        const st = s3BySouv[s.name.toLowerCase()];
+        const cleanDesc = (s.description || "No description available.").replace(/\n+/g, " ").trim();
+        return `
+        <div class="panel p-3.5 hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer flex flex-col justify-between gap-2" data-entity-type="souvenir" data-entity-id="${esc(s.id)}">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${s.icon ? `<img src="${esc(s.icon)}" alt="" class="w-8 h-8 rounded-full object-cover border border-[var(--border-strong)] shrink-0" loading="lazy" />` : ""}
+                <div class="min-w-0">
+                  <div class="text-[13px] font-semibold text-[var(--fg)] truncate">${esc(s.name)}</div>
+                  <div class="text-[10.5px] font-mono text-[var(--fg-dim)]">${isExcl ? "Hero Exclusive" : `${s.coreHeroes.length} core · ${s.flexHeroes.length} flex`} · ${esc(s.behavior)}</div>
+                </div>
+              </div>
+              ${st ? `<span class="font-mono text-[12px] shrink-0 ${wrCls(st.overall)}">${st.overall}%</span>` : ""}
+            </div>
+            <p class="text-[12px] text-[var(--fg-muted)] leading-relaxed line-clamp-3">${esc(cleanDesc)}</p>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-[var(--border)] text-[11px] font-mono text-[var(--fg-dim)]">
+            <span>${s.souvenirAugments.length} souvenir augment${s.souvenirAugments.length === 1 ? "" : "s"}</span>
+            <span class="text-[var(--fg-muted)]">Details →</span>
+          </div>
+        </div>`;
+      };
+
+      body.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <div class="text-[12px] text-[var(--fg-dim)]">Official Valve game files · Hover any item for quick tooltip or click for full details</div>
+          <input type="search" id="heroCatalogSearch" value="${esc(state.heroCatalogFilter)}" placeholder="Filter ${esc(hero.name)} souvenirs & augments..." class="h-8 w-64 px-2.5 text-[12.5px] bg-[var(--bg-elev)] border border-[var(--border)] rounded-md text-[var(--fg)] placeholder:text-[var(--fg-dim)] focus:outline-none focus:border-[var(--border-strong)]" />
+        </div>
+        <div id="heroCatalogSections"></div>`;
+
+      const renderCatalogSections = () => {
+        const q = state.heroCatalogFilter.trim().toLowerCase();
+        const filterSouv = (s) => !q || s.name.toLowerCase().includes(q) || (s.description || "").toLowerCase().includes(q);
+        const fExcl = exclusiveSouvs.filter(filterSouv);
+        const fCore = sharedCoreSouvs.filter(filterSouv);
+        const fFlex = flexSouvs.filter(filterSouv);
+
+        const heroAugs = (heroAugmentsBySlug[hero.slug] || []).filter(
+          (a) => !q || a.name.toLowerCase().includes(q) || a.ability.toLowerCase().includes(q) || a.description.toLowerCase().includes(q)
+        );
+        const augsByAb = new Map();
+        for (const a of heroAugs) {
+          if (!augsByAb.has(a.ability)) augsByAb.set(a.ability, []);
+          augsByAb.get(a.ability).push(a);
+        }
+
+        const secEl = document.getElementById("heroCatalogSections");
+        if (!secEl) return;
+        secEl.innerHTML = `
+          <!-- 1. SIGNATURE / EXCLUSIVE SOUVENIRS -->
+          <div class="mb-7">
+            <div class="flex items-baseline justify-between mb-2.5">
+              <h3 class="text-[13.5px] font-semibold">Signature ${esc(hero.name)} Souvenirs <span class="font-mono text-[var(--fg-dim)] font-normal">(${fExcl.length})</span></h3>
+              <span class="text-[11px] font-mono text-[var(--fg-dim)]">Exclusive to ${esc(hero.name)}</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              ${fExcl.length ? fExcl.map((s) => souvCardHtml(s, true)).join("") : `<div class="text-[12px] text-[var(--fg-dim)]">No matching exclusive souvenirs.</div>`}
+            </div>
+          </div>
+
+          <!-- 2. ALL HERO ABILITY AUGMENTS -->
+          <div class="mb-7">
+            <div class="flex items-baseline justify-between mb-2.5">
+              <h3 class="text-[13.5px] font-semibold">All ${esc(hero.name)} Ability Augments <span class="font-mono text-[var(--fg-dim)] font-normal">(${heroAugs.length})</span></h3>
+              <span class="text-[11px] font-mono text-[var(--fg-dim)]">Common / <span class="rar-uncommon">Uncommon</span> / <span class="rar-rare">Rare</span> / <span class="rar-legendary">Legendary</span></span>
+            </div>
+            <div class="space-y-3">
+              ${Array.from(augsByAb.entries())
+                .map(
+                  ([ab, list]) => `
+                <div class="panel overflow-hidden">
+                  <div class="px-3.5 py-2 bg-[var(--bg-elev)] border-b border-[var(--border)] flex items-center gap-2">
+                    ${augImg(hero.slug, ab, "w-5 h-5")}
+                    <span class="text-[12.5px] font-semibold text-[var(--fg)]">${esc(ab)}</span>
+                    <span class="text-[11px] font-mono text-[var(--fg-dim)]">${list.length} augments</span>
+                  </div>
+                  <div class="divide-y divide-[var(--border)]">
+                    ${list
+                      .map(
+                        (a) => `
+                      <div class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 hover:bg-[var(--bg-hover)] cursor-pointer transition-colors" data-entity-type="augment" data-entity-id="${esc(a.id)}">
+                        <div class="min-w-0">
+                          <span class="text-[12.5px] font-medium text-[var(--fg)]">${esc(a.name)}</span>
+                          ${a.slideStats ? `<span class="tag-pos ml-2">${a.slideStats.overall}% WR</span>` : ""}
+                          <div class="text-[11.5px] font-mono text-[var(--fg-muted)] mt-0.5">${esc(a.description)}</div>
+                        </div>
+                        <span class="text-[11px] font-mono text-[var(--fg-dim)] shrink-0">Details →</span>
+                      </div>`
+                      )
+                      .join("")}
+                  </div>
+                </div>`
+                )
+                .join("") || `<div class="text-[12px] text-[var(--fg-dim)]">No matching ability augments.</div>`}
+            </div>
+          </div>
+
+          <!-- 3. SHARED CORE SOUVENIR POOL -->
+          <div class="mb-6">
+            <div class="flex items-baseline justify-between mb-2.5">
+              <h3 class="text-[13.5px] font-semibold">Core Souvenir Pool <span class="font-mono text-[var(--fg-dim)] font-normal">(${fCore.length})</span></h3>
+              <span class="text-[11px] font-mono text-[var(--fg-dim)]">Primary pool (m_Souvenirs)</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              ${fCore.length ? fCore.map((s) => souvCardHtml(s, false)).join("") : `<div class="text-[12px] text-[var(--fg-dim)]">No matching core souvenirs.</div>`}
+            </div>
+          </div>
+
+          <!-- 4. FLEX SOUVENIR POOL -->
+          <div>
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="text-[13.5px] font-semibold">Flex Souvenir Pool <span class="font-mono text-[var(--fg-dim)] font-normal">(${fFlex.length})</span></h3>
+              <button id="toggleFlexPoolBtn" class="btn-outline !h-7 text-[12px]">${state.showFlexSouvenirs || q ? "Hide Flex Pool" : `Show ${fFlex.length} Flex Souvenirs`}</button>
+            </div>
+            ${
+              state.showFlexSouvenirs || q
+                ? `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">${fFlex.length ? fFlex.map((s) => souvCardHtml(s, false)).join("") : `<div class="text-[12px] text-[var(--fg-dim)]">No matching flex souvenirs.</div>`}</div>`
+                : `<div class="text-[12px] text-[var(--fg-dim)]">Secondary flex pool (${fFlex.length} souvenirs) available to ${esc(hero.name)}.</div>`
+            }
+          </div>`;
+
+        document.getElementById("toggleFlexPoolBtn")?.addEventListener("click", () => {
+          state.showFlexSouvenirs = !state.showFlexSouvenirs;
+          renderCatalogSections();
+        });
+      };
+
+      renderCatalogSections();
+      document.getElementById("heroCatalogSearch").addEventListener("input", (e) => {
+        state.heroCatalogFilter = e.target.value;
+        renderCatalogSections();
       });
     } else if (state.heroSubtab === "rounds") {
       const rounds = hero.roundStats.rounds;
@@ -891,18 +1131,13 @@
                     (s) => `
                   <tr>
                     <td class="font-mono text-[var(--fg-dim)]">${s.rank}</td>
-                    <td>
-                      <div class="flex items-center gap-2.5 whitespace-nowrap">
-                        ${souvImg(s.name, "w-6 h-6")}
-                        <span class="font-medium text-[var(--fg)]">${esc(s.name)}</span>
-                      </div>
-                    </td>
+                    <td class="whitespace-nowrap">${souvLinkHtml(s.name, { imgCls: "w-6 h-6" })}</td>
                     <td class="num text-[var(--fg-dim)]">${s.runs.toLocaleString()}</td>
                     <td class="num">${pctHtml(s.overall)}</td>
                     <td class="num">${deltaHtml(s.overallDelta)}</td>
                     <td class="num">${pctHtml(s.harlequin)}</td>
                     <td class="num">${deltaHtml(s.harlequinDelta)}</td>
-                    <td>${s.augmentToChase ? `<div class="inline-flex items-center gap-1.5">${augImg(hero.slug, s.augmentToChase, "w-5 h-5")}<span class="tag-muted">${esc(s.augmentToChase)}</span></div>` : `<span class="text-[var(--fg-dim)]">—</span>`}</td>
+                    <td>${abilityAugLinkHtml(hero.slug, s.augmentToChase, { imgCls: "w-5 h-5" })}</td>
                   </tr>`
                   )
                   .join("")}
@@ -922,9 +1157,10 @@
                     (p) => `
                   <tr>
                     <td>
-                      <div class="flex items-center gap-2.5">
-                        <span class="flex -space-x-1.5 shrink-0">${souvImg(p.souvenir1, "w-6 h-6")}${souvImg(p.souvenir2, "w-6 h-6")}</span>
-                        <span><span class="font-medium text-[var(--fg)]">${esc(p.souvenir1)}</span> <span class="text-[var(--fg-dim)]">+</span> ${esc(p.souvenir2)}</span>
+                      <div class="inline-flex flex-wrap items-center gap-1.5">
+                        ${souvLinkHtml(p.souvenir1, { imgCls: "w-5 h-5" })}
+                        <span class="text-[var(--fg-dim)]">+</span>
+                        ${souvLinkHtml(p.souvenir2, { imgCls: "w-5 h-5" })}
                       </div>
                     </td>
                     <td class="num">${pctHtml(p.overall)}</td>
@@ -947,12 +1183,7 @@
                   .map(
                     (a) => `
                   <tr>
-                    <td>
-                      <div class="flex items-center gap-2.5">
-                        ${augImg(hero.slug, a.ability, "w-6 h-6")}
-                        <div><div class="font-medium text-[var(--fg)]">${esc(a.name)}</div><div class="text-[11.5px] text-[var(--fg-dim)]">${esc(a.ability)}</div></div>
-                      </div>
-                    </td>
+                    <td>${augLinkHtml(hero.slug, a, { imgCls: "w-6 h-6", showAbility: true })}</td>
                     <td class="num">${pctHtml(a.overall)}</td>
                     <td class="num">${pctHtml(a.harlequin)}</td>
                     <td class="num font-mono text-[var(--fg-dim)]">${esc(a.picked)}</td>
@@ -1296,20 +1527,53 @@
       const ph =
         mode === "souvenirs"
           ? "Filter souvenir, hero, or augment..."
+          : mode === "all-souvenirs"
+          ? "Search all 184 souvenirs by name, description, or hero..."
           : mode === "pairs"
           ? "Filter souvenir pair or hero..."
+          : mode === "all-augments"
+          ? "Search all 555 ability augments by hero, ability, or effect..."
           : "Filter augment, ability, or hero...";
+      const scopeHtml =
+        mode === "all-souvenirs"
+          ? `<div class="seg-group" id="expSouvScope">
+               <button class="seg-item ${state.explorerSouvScope === "all" ? "active" : ""}" data-sc="all">All</button>
+               <button class="seg-item ${state.explorerSouvScope === "exclusive" ? "active" : ""}" data-sc="exclusive">Hero-Exclusive</button>
+               <button class="seg-item ${state.explorerSouvScope === "shared" ? "active" : ""}" data-sc="shared">Shared Pool</button>
+             </div>`
+          : mode === "all-augments"
+          ? `<select id="expAugHeroSelect" class="h-8 px-2.5 text-[12.5px] bg-[var(--bg-elev)] border border-[var(--border)] rounded-md text-[var(--fg)] focus:outline-none focus:border-[var(--border-strong)]">
+               <option value="all">All 31 Heroes</option>
+               ${[...heroes]
+                 .sort((a, b) => a.name.localeCompare(b.name))
+                 .map((h) => `<option value="${esc(h.slug)}" ${state.explorerAugHero === h.slug ? "selected" : ""}>${esc(h.name)}</option>`)
+                 .join("")}
+             </select>`
+          : "";
       ctrl.innerHTML = `
         <input type="search" id="expSearchInput" value="${esc(state.explorerQuery)}" placeholder="${ph}" class="h-8 w-full max-w-sm px-2.5 text-[12.5px] bg-[var(--bg-elev)] border border-[var(--border)] rounded-md text-[var(--fg)] placeholder:text-[var(--fg-dim)] focus:outline-none focus:border-[var(--border-strong)]" />
+        ${scopeHtml}
         <span id="expCountLabel" class="text-[12px] font-mono text-[var(--fg-dim)]"></span>`;
       document.getElementById("expSearchInput").addEventListener("input", (e) => {
         state.explorerQuery = e.target.value;
+        renderExplorerTableOnly();
+      });
+      document.getElementById("expSouvScope")?.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-sc]");
+        if (!b) return;
+        state.explorerSouvScope = b.dataset.sc;
+        document.querySelectorAll("#expSouvScope .seg-item").forEach((x) => x.classList.toggle("active", x === b));
+        renderExplorerTableOnly();
+      });
+      document.getElementById("expAugHeroSelect")?.addEventListener("change", (e) => {
+        state.explorerAugHero = e.target.value;
         renderExplorerTableOnly();
       });
       renderExplorerTableOnly();
     }
 
     out.onclick = (e) => {
+      if (e.target.closest("[data-entity-type]")) return;
       const tr = e.target.closest("tr[data-hero]");
       if (tr) openHeroDetail(tr.dataset.hero, mode === "npcs" ? "npcs" : "souvenirs");
     };
@@ -1320,6 +1584,94 @@
     const q = state.explorerQuery.trim().toLowerCase();
     const out = document.getElementById("explorerOutput");
     const lbl = document.getElementById("expCountLabel");
+
+    if (mode === "all-souvenirs") {
+      let rows = Object.values(souvenirsMap).filter((s) => {
+        if (state.explorerSouvScope === "exclusive" && !s.exclusiveHero) return false;
+        if (state.explorerSouvScope === "shared" && s.exclusiveHero) return false;
+        if (!q) return true;
+        const exName = s.exclusiveHero && heroBySlug[s.exclusiveHero] ? heroBySlug[s.exclusiveHero].name.toLowerCase() : "";
+        return (
+          s.name.toLowerCase().includes(q) ||
+          (s.description || "").toLowerCase().includes(q) ||
+          exName.includes(q)
+        );
+      });
+      rows.sort((a, b) => a.name.localeCompare(b.name));
+      lbl.textContent = `${rows.length} souvenirs`;
+      out.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${rows
+            .map((s) => {
+              const exHero = s.exclusiveHero ? heroBySlug[s.exclusiveHero] : null;
+              return `
+              <div class="panel p-3.5 hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer flex flex-col justify-between gap-2" data-entity-type="souvenir" data-entity-id="${esc(s.id)}">
+                <div>
+                  <div class="flex items-start justify-between gap-2 mb-1.5">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      ${s.icon ? `<img src="${esc(s.icon)}" alt="" class="w-8 h-8 rounded-full object-cover border border-[var(--border-strong)] shrink-0" loading="lazy" />` : ""}
+                      <div class="min-w-0">
+                        <div class="text-[13px] font-semibold text-[var(--fg)] truncate">${esc(s.name)}</div>
+                        <div class="text-[10.5px] font-mono text-[var(--fg-dim)]">${exHero ? `Exclusive · ${esc(exHero.name)}` : `${s.coreHeroes.length} core · ${s.flexHeroes.length} flex`} · ${esc(s.behavior)}</div>
+                      </div>
+                    </div>
+                    <span class="tag-muted shrink-0">${s.souvenirAugments.length} aug</span>
+                  </div>
+                  <p class="text-[12px] text-[var(--fg-muted)] leading-relaxed line-clamp-3">${esc((s.description || "No description.").replace(/\n+/g, " ").trim())}</p>
+                </div>
+                <div class="text-[11px] font-mono text-[var(--fg-dim)] pt-1.5 border-t border-[var(--border)] flex justify-between">
+                  <span>${s.heroStats.length ? `Top 12 on ${s.heroStats.length} hero${s.heroStats.length === 1 ? "" : "es"}` : "Game catalog"}</span>
+                  <span class="text-[var(--fg-muted)]">Details →</span>
+                </div>
+              </div>`;
+            })
+            .join("")}
+        </div>`;
+      return;
+    }
+
+    if (mode === "all-augments") {
+      const allAugs = Object.values(augmentsMap);
+      let rows = allAugs.filter((a) => {
+        if (state.explorerAugHero !== "all" && a.heroSlug !== state.explorerAugHero) return false;
+        const h = heroBySlug[a.heroSlug];
+        if (!q) return true;
+        return (
+          a.name.toLowerCase().includes(q) ||
+          a.ability.toLowerCase().includes(q) ||
+          a.description.toLowerCase().includes(q) ||
+          (h && h.name.toLowerCase().includes(q))
+        );
+      });
+      rows.sort((a, b) => a.heroSlug.localeCompare(b.heroSlug) || a.ability.localeCompare(b.ability) || a.name.localeCompare(b.name));
+      const limit = q || state.explorerAugHero !== "all" ? rows.length : 150;
+      const shown = rows.slice(0, limit);
+      lbl.textContent =
+        shown.length < allAugs.length
+          ? `Showing ${shown.length} of ${allAugs.length} augments${rows.length !== shown.length ? ` (${rows.length} matching)` : ""}`
+          : `${allAugs.length} augments`;
+      out.innerHTML = `
+        <div class="overflow-x-auto">
+          <table class="min-table">
+            <thead><tr><th>Hero</th><th>Ability</th><th>Augment</th><th>Values (Common / Uncommon / Rare / Legendary)</th></tr></thead>
+            <tbody>
+              ${shown
+                .map((a) => {
+                  const h = heroBySlug[a.heroSlug];
+                  return `
+                  <tr class="clickable" data-entity-type="augment" data-entity-id="${esc(a.id)}">
+                    <td>${h ? `<div class="flex items-center gap-2 whitespace-nowrap"><img class="w-8 h-4.5 rounded-[3px] object-cover border border-[var(--border)] shrink-0" src="${esc(h.portrait)}" alt="" loading="lazy" /><span class="font-medium text-[var(--fg)]">${esc(h.name)}</span></div>` : esc(a.heroSlug)}</td>
+                    <td><div class="flex items-center gap-1.5 whitespace-nowrap">${a.icon ? `<img src="${esc(a.icon)}" alt="" class="w-5 h-5 rounded-full object-cover border border-[var(--border-strong)] shrink-0" loading="lazy" />` : ""}<span class="text-[var(--fg-muted)]">${esc(a.ability)}</span></div></td>
+                    <td class="font-medium text-[var(--fg)] whitespace-nowrap">${esc(a.name)}${a.slideStats ? ` <span class="tag-pos ml-1">${a.slideStats.overall}%</span>` : ""}</td>
+                    <td class="font-mono text-[12px] text-[var(--fg-muted)]">${esc(a.description)}</td>
+                  </tr>`;
+                })
+                .join("")}
+            </tbody>
+          </table>
+        </div>`;
+      return;
+    }
 
     if (mode === "souvenirs") {
       let rows = [];
@@ -1343,13 +1695,13 @@
                   (r) => `
                 <tr class="clickable" data-hero="${esc(r.hero.slug)}">
                   <td><div class="flex items-center gap-2 whitespace-nowrap"><img class="w-8 h-4.5 rounded-[3px] object-cover border border-[var(--border)] shrink-0" src="${esc(r.hero.portrait)}" alt="" loading="lazy" /><span class="font-medium text-[var(--fg)]">${esc(r.hero.name)}</span></div></td>
-                  <td><div class="flex items-center gap-2 whitespace-nowrap">${souvImg(r.name, "w-5 h-5")}<span class="text-[var(--fg)] font-medium">${esc(r.name)}</span></div></td>
+                  <td class="whitespace-nowrap">${souvLinkHtml(r.name, { imgCls: "w-5 h-5" })}</td>
                   <td class="num text-[var(--fg-dim)]">${r.rank}</td>
                   <td class="num text-[var(--fg-dim)]">${r.runs.toLocaleString()}</td>
                   <td class="num">${pctHtml(r.overall)}</td>
                   <td class="num">${deltaHtml(r.overallDelta)}</td>
                   <td class="num">${pctHtml(r.harlequin)}</td>
-                  <td>${r.augmentToChase ? `<div class="inline-flex items-center gap-1.5">${augImg(r.hero.slug, r.augmentToChase, "w-4.5 h-4.5")}<span class="tag-muted">${esc(r.augmentToChase)}</span></div>` : "—"}</td>
+                  <td>${abilityAugLinkHtml(r.hero.slug, r.augmentToChase, { imgCls: "w-4.5 h-4.5" })}</td>
                 </tr>`
                 )
                 .join("")}
@@ -1375,7 +1727,7 @@
                   (r) => `
                 <tr class="clickable" data-hero="${esc(r.hero.slug)}">
                   <td><div class="flex items-center gap-2 whitespace-nowrap"><img class="w-8 h-4.5 rounded-[3px] object-cover border border-[var(--border)] shrink-0" src="${esc(r.hero.portrait)}" alt="" loading="lazy" /><span class="font-medium text-[var(--fg)]">${esc(r.hero.name)}</span></div></td>
-                  <td><div class="flex items-center gap-2 whitespace-nowrap"><span class="flex -space-x-1.5 shrink-0">${souvImg(r.souvenir1, "w-5 h-5")}${souvImg(r.souvenir2, "w-5 h-5")}</span><span><span class="font-medium text-[var(--fg)]">${esc(r.souvenir1)}</span> <span class="text-[var(--fg-dim)]">+</span> ${esc(r.souvenir2)}</span></div></td>
+                  <td class="whitespace-nowrap"><div class="inline-flex items-center gap-1.5">${souvLinkHtml(r.souvenir1, { imgCls: "w-5 h-5" })}<span class="text-[var(--fg-dim)]">+</span>${souvLinkHtml(r.souvenir2, { imgCls: "w-5 h-5" })}</div></td>
                   <td class="num">${pctHtml(r.overall)}</td>
                   <td class="num">${pctHtml(r.harlequin)}</td>
                   <td class="num font-mono text-[var(--fg)]">${esc(r.peakDmg)}</td>
@@ -1405,7 +1757,7 @@
                   (r) => `
                 <tr class="clickable" data-hero="${esc(r.hero.slug)}">
                   <td><div class="flex items-center gap-2 whitespace-nowrap"><img class="w-8 h-4.5 rounded-[3px] object-cover border border-[var(--border)] shrink-0" src="${esc(r.hero.portrait)}" alt="" loading="lazy" /><span class="font-medium text-[var(--fg)]">${esc(r.hero.name)}</span></div></td>
-                  <td><div class="flex items-center gap-2 whitespace-nowrap">${augImg(r.hero.slug, r.ability, "w-5 h-5")}<span class="font-medium text-[var(--fg)]">${esc(r.name)}</span></div></td>
+                  <td class="whitespace-nowrap">${augLinkHtml(r.hero.slug, r, { imgCls: "w-5 h-5", showAbility: false })}</td>
                   <td class="text-[var(--fg-dim)]">${esc(r.ability)}</td>
                   <td class="num">${pctHtml(r.overall)}</td>
                   <td class="num">${pctHtml(r.harlequin)}</td>
@@ -1423,6 +1775,7 @@
     const b = e.target.closest(".seg-item");
     if (!b) return;
     state.explorerMode = b.dataset.mode;
+    state.explorerQuery = "";
     document.querySelectorAll("#explorerModeToggle .seg-item").forEach((x) => x.classList.toggle("active", x === b));
     renderExplorer();
   });
@@ -1771,26 +2124,24 @@
     for (const h of heroes) {
       idx.push({ type: "Hero", title: h.name, sub: `${h.winRate}% · ${h.totalGames}`, portrait: h.portrait, action: () => openHeroDetail(h.slug, "overview") });
     }
-    const souvMap = new Map();
-    for (const h of heroes) {
-      for (const s of h.startingSouvenirs) {
-        if (!souvMap.has(s.name)) souvMap.set(s.name, []);
-        souvMap.get(s.name).push(h.name);
-      }
-    }
-    for (const [name, list] of souvMap.entries()) {
+    for (const s of Object.values(souvenirsMap)) {
+      const ex = s.exclusiveHero && heroBySlug[s.exclusiveHero] ? `Exclusive · ${heroBySlug[s.exclusiveHero].name}` : `${s.coreHeroes.length} core · ${s.flexHeroes.length} flex`;
       idx.push({
         type: "Souvenir",
-        title: name,
-        sub: `${list.length} hero${list.length > 1 ? "es" : ""}: ${list.slice(0, 2).join(", ")}`,
-        icon: souvIconUrl(name),
-        action: () => {
-          state.explorerMode = "souvenirs";
-          state.explorerQuery = name;
-          document.querySelectorAll("#explorerModeToggle .seg-item").forEach((x) => x.classList.toggle("active", x.dataset.mode === "souvenirs"));
-          setTab("explorer");
-          renderExplorer();
-        },
+        title: s.name,
+        sub: ex,
+        icon: s.icon,
+        action: () => openItemDetail("souvenir", s.id),
+      });
+    }
+    for (const a of Object.values(augmentsMap)) {
+      const h = heroBySlug[a.heroSlug];
+      idx.push({
+        type: "Augment",
+        title: `${a.name} (${a.ability})`,
+        sub: `${h ? h.name : a.heroSlug} · ${a.description}`,
+        icon: a.icon,
+        action: () => openItemDetail("augment", a.id),
       });
     }
     for (const npc of Object.keys(heroes[0].npcs)) {
@@ -2033,9 +2384,7 @@
                     topS
                       ? `<div class="flex items-center gap-2 text-[11.5px] text-[var(--fg-muted)] mb-2.5">
                           <span class="text-[var(--fg-dim)] font-mono">#1 Data Souvenir:</span>
-                          ${souvImg(topS.name, "w-4.5 h-4.5")}
-                          <span class="text-[var(--fg)] font-medium">${esc(topS.name)}</span>
-                          <span class="font-mono txt-pos">${topS.overall}%</span>
+                          ${souvLinkHtml(topS.name, { imgCls: "w-4.5 h-4.5", extra: ` <span class="font-mono txt-pos">${topS.overall}%</span>` })}
                         </div>`
                       : ""
                   }
@@ -2072,6 +2421,448 @@
     });
     mount.querySelectorAll("[data-guide-hero]").forEach((el) => {
       el.addEventListener("click", () => openHeroDetail(el.dataset.guideHero, "overview"));
+    });
+  }
+
+  // ==================== HOVER POPOVER & ITEM DETAIL PAGES ====================
+  const popoverEl = document.getElementById("hoverPopover");
+  let activePopoverKey = null;
+
+  function renderRarityRowHtml(ef) {
+    const cls = ["rar-common", "rar-uncommon", "rar-rare", "rar-legendary"];
+    const lbls = ["C", "U", "R", "L"];
+    const pills = ef.tiers
+      .map((t, i) => (t ? `<span class="${cls[i]} font-mono">${lbls[i]}: ${esc(t)}</span>` : ""))
+      .filter(Boolean)
+      .join(` <span class="text-[var(--fg-dim)] opacity-40">/</span> `);
+    return `<div class="flex flex-col gap-0.5"><div class="text-[11px] text-[var(--fg-dim)]">${esc(ef.stat)}</div><div class="text-[11.5px]">${pills || esc(ef.summary)}</div></div>`;
+  }
+
+  function buildPopoverHtml(type, id) {
+    const ent = getEntity(type, id);
+    if (!ent) return null;
+
+    if (type === "souvenir") {
+      const exHero = ent.exclusiveHero ? heroBySlug[ent.exclusiveHero] : null;
+      const scope = exHero ? `Exclusive · ${exHero.name}` : `${ent.coreHeroes.length} core · ${ent.flexHeroes.length} flex`;
+      return `
+        <div class="flex items-center gap-2.5 pb-2 mb-2 border-b border-[var(--border)]">
+          ${ent.icon ? `<img src="${esc(ent.icon)}" alt="" class="w-9 h-9 rounded-full object-cover border border-[var(--border-strong)] shrink-0" />` : ""}
+          <div class="min-w-0">
+            <div class="text-[13px] font-semibold text-[var(--fg)] truncate">${esc(ent.name)}</div>
+            <div class="text-[10.5px] font-mono text-[var(--fg-dim)]">${esc(scope)} · ${esc(ent.behavior)}</div>
+          </div>
+        </div>
+        <div class="text-[12px] text-[var(--fg-muted)] leading-relaxed whitespace-pre-line mb-2.5">${esc(ent.description || "No in-game description.")}</div>
+        ${
+          ent.stats && ent.stats.length
+            ? `<div class="flex flex-wrap gap-1.5 mb-2.5">${ent.stats.slice(0, 6).map((st) => `<span class="tag-muted">${esc(st.label)}: <strong class="text-[var(--fg)] ml-1">${esc(st.value)}</strong></span>`).join("")}</div>`
+            : ""
+        }
+        <div class="flex items-center justify-between pt-2 border-t border-[var(--border)] text-[10.5px] font-mono text-[var(--fg-dim)]">
+          <span>${ent.souvenirAugments.length} souvenir augment${ent.souvenirAugments.length === 1 ? "" : "s"}</span>
+          <span class="text-[var(--fg-muted)]">Click for full page →</span>
+        </div>`;
+    }
+
+    if (type === "augment" || type === "saugment") {
+      const isSaug = type === "saugment";
+      const h = !isSaug && ent.heroSlug ? heroBySlug[ent.heroSlug] : null;
+      const parentSouv = isSaug ? souvenirsMap[ent.targetRelic] : null;
+      const subtitle = isSaug
+        ? `Souvenir Augment · ${parentSouv ? parentSouv.name : ent.souvenirName || ""}`
+        : `${h ? h.name : ent.heroSlug} · ${ent.ability}`;
+      return `
+        <div class="flex items-center gap-2.5 pb-2 mb-2 border-b border-[var(--border)]">
+          ${ent.icon ? `<img src="${esc(ent.icon)}" alt="" class="w-9 h-9 rounded-full object-cover border border-[var(--border-strong)] shrink-0" />` : ""}
+          <div class="min-w-0">
+            <div class="text-[13px] font-semibold text-[var(--fg)] truncate">${esc(ent.name)}</div>
+            <div class="text-[10.5px] font-mono text-[var(--fg-dim)] truncate">${esc(subtitle)}</div>
+          </div>
+        </div>
+        <div class="space-y-2 mb-2.5">
+          ${(ent.effects || []).map(renderRarityRowHtml).join("")}
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-[var(--border)] text-[10.5px] font-mono text-[var(--fg-dim)]">
+          <span>${ent.slideStats ? `Top 5 · ${ent.slideStats.overall}% WR` : "Common / Uncommon / Rare / Legendary"}</span>
+          <span class="text-[var(--fg-muted)]">Click for details →</span>
+        </div>`;
+    }
+    return null;
+  }
+
+  function positionPopover(e) {
+    const pad = 14;
+    const rect = popoverEl.getBoundingClientRect();
+    let x = e.clientX + 16;
+    let y = e.clientY + 16;
+    if (x + rect.width > window.innerWidth - pad) x = Math.max(pad, e.clientX - rect.width - 14);
+    if (y + rect.height > window.innerHeight - pad) y = Math.max(pad, window.innerHeight - rect.height - pad);
+    popoverEl.style.left = `${x}px`;
+    popoverEl.style.top = `${y}px`;
+  }
+
+  function hidePopover() {
+    activePopoverKey = null;
+    popoverEl.classList.add("hidden");
+  }
+
+  document.addEventListener("mouseover", (e) => {
+    const el = e.target.closest("[data-entity-type]");
+    if (!el) return;
+    const key = `${el.dataset.entityType}::${el.dataset.entityId}`;
+    if (key !== activePopoverKey) {
+      const html = buildPopoverHtml(el.dataset.entityType, el.dataset.entityId);
+      if (!html) return;
+      activePopoverKey = key;
+      popoverEl.innerHTML = html;
+      popoverEl.classList.remove("hidden");
+    }
+    positionPopover(e);
+  });
+
+  document.addEventListener("mousemove", (e) => {
+    if (!activePopoverKey) return;
+    if (!e.target.closest("[data-entity-type]")) {
+      hidePopover();
+      return;
+    }
+    positionPopover(e);
+  });
+
+  document.addEventListener("mouseout", (e) => {
+    if (!activePopoverKey) return;
+    const from = e.target.closest("[data-entity-type]");
+    const to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest("[data-entity-type]") : null;
+    if (from && from !== to) hidePopover();
+  });
+
+  window.addEventListener("scroll", hidePopover, { passive: true });
+
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-entity-type]");
+    if (!el) return;
+    e.stopPropagation();
+    hidePopover();
+    openItemDetail(el.dataset.entityType, el.dataset.entityId);
+  });
+
+  function openItemDetail(type, id) {
+    if (state.activeTab !== "item-detail") {
+      state.returnView = {
+        tab: state.activeTab,
+        heroSlug: state.selectedHeroSlug,
+        heroSubtab: state.heroSubtab,
+      };
+    }
+    state.itemDetail = { type, id };
+    setTab("item-detail", { keepDetail: true });
+    renderItemDetail();
+  }
+
+  function goBackFromItemDetail() {
+    const rv = state.returnView;
+    state.itemDetail = null;
+    if (rv && rv.tab === "heroes" && rv.heroSlug) {
+      openHeroDetail(rv.heroSlug, rv.heroSubtab || "overview");
+    } else if (rv && rv.tab) {
+      setTab(rv.tab);
+    } else {
+      setTab("overview");
+    }
+  }
+
+  function renderItemDetail() {
+    const mount = document.getElementById("itemDetailMount");
+    if (!state.itemDetail) return;
+    const { type, id } = state.itemDetail;
+    const ent = getEntity(type, id);
+    if (!ent) {
+      mount.innerHTML = `<div class="panel p-5 text-[var(--fg-dim)]">Item details not found.</div>`;
+      return;
+    }
+
+    if (type === "souvenir") {
+      const exHero = ent.exclusiveHero ? heroBySlug[ent.exclusiveHero] : null;
+      // Find all Top 5 souvenir pairs across all 31 heroes containing this souvenir
+      const pairsWith = [];
+      for (const h of heroes) {
+        for (const p of h.topSouvenirPairs) {
+          if (p.souvenir1.toLowerCase() === ent.name.toLowerCase() || p.souvenir2.toLowerCase() === ent.name.toLowerCase()) {
+            const partner = p.souvenir1.toLowerCase() === ent.name.toLowerCase() ? p.souvenir2 : p.souvenir1;
+            pairsWith.push({ hero: h, partner, ...p });
+          }
+        }
+      }
+      pairsWith.sort((a, b) => (b.overall || 0) - (a.overall || 0));
+
+      const heroChip = (slug) => {
+        const h = heroBySlug[slug];
+        if (!h) return "";
+        return `<button class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--bg-elev)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] transition-colors cursor-pointer" data-detail-hero="${esc(h.slug)}">
+          <img src="${esc(h.portrait)}" alt="" class="w-6 h-3.5 rounded-[2px] object-cover border border-[var(--border)]" />
+          <span class="text-[12px] text-[var(--fg)]">${esc(h.name)}</span>
+        </button>`;
+      };
+
+      mount.innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-4 pb-5 mb-6 border-b border-[var(--border)]">
+          <div class="flex items-center gap-4">
+            ${ent.icon ? `<img src="${esc(ent.icon)}" alt="${esc(ent.name)}" class="w-14 h-14 rounded-full object-cover border border-[var(--border-strong)] shrink-0" />` : ""}
+            <div>
+              <div class="flex flex-wrap items-center gap-2 mb-1">
+                <span class="tag-muted">Souvenir</span>
+                <span class="tag-muted">${esc(ent.behavior)}</span>
+                ${exHero ? `<button class="tag-pos cursor-pointer" data-detail-hero="${esc(exHero.slug)}">Exclusive · ${esc(exHero.name)}</button>` : `<span class="tag-muted">Shared · ${ent.coreHeroes.length} core / ${ent.flexHeroes.length} flex</span>`}
+              </div>
+              <h1 class="text-[22px] font-semibold tracking-tight text-[var(--fg)]">${esc(ent.name)}</h1>
+            </div>
+          </div>
+          <button id="detailBackBtn" class="btn-outline">← Back</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-7">
+          <div class="lg:col-span-7 panel p-4 space-y-3">
+            <div class="text-[11px] font-mono uppercase tracking-wider text-[var(--fg-dim)]">Official Dota 2 Description</div>
+            <p class="text-[13.5px] text-[var(--fg)] leading-relaxed whitespace-pre-line">${esc(ent.description || "No description available.")}</p>
+            ${
+              ent.notes && ent.notes.length
+                ? `<div class="pt-3 border-t border-[var(--border)] space-y-1.5">
+                    <div class="text-[11px] font-mono uppercase tracking-wider text-[var(--fg-dim)]">Notes</div>
+                    ${ent.notes.map((n) => `<p class="text-[12px] text-[var(--fg-muted)]">• ${esc(n)}</p>`).join("")}
+                  </div>`
+                : ""
+            }
+          </div>
+
+          <div class="lg:col-span-5 panel p-4">
+            <div class="text-[11px] font-mono uppercase tracking-wider text-[var(--fg-dim)] mb-2.5">In-Game Stats</div>
+            ${
+              ent.stats && ent.stats.length
+                ? `<table class="min-table"><tbody>${ent.stats.map((st) => `<tr><td class="text-[var(--fg-dim)]">${esc(st.label)}</td><td class="num font-mono text-[var(--fg)] font-medium">${esc(st.value)}</td></tr>`).join("")}</tbody></table>`
+                : `<div class="text-[12px] text-[var(--fg-dim)]">Values embedded in description above.</div>`
+            }
+          </div>
+        </div>
+
+        ${
+          ent.souvenirAugments && ent.souvenirAugments.length
+            ? `<div class="mb-7">
+                <h2 class="text-[14px] font-semibold mb-2.5">Souvenir Augments (${ent.souvenirAugments.length})</h2>
+                <div class="overflow-x-auto panel">
+                  <table class="min-table">
+                    <thead><tr><th>Augment</th><th>Stat Modified</th><th class="num rar-common">Common</th><th class="num rar-uncommon">Uncommon</th><th class="num rar-rare">Rare</th><th class="num rar-legendary">Legendary</th></tr></thead>
+                    <tbody>
+                      ${ent.souvenirAugments
+                        .flatMap((sa) =>
+                          sa.effects.map(
+                            (ef, idx) => `
+                            <tr class="clickable" data-entity-type="saugment" data-entity-id="${esc(sa.id)}">
+                              <td class="font-medium text-[var(--fg)]">${idx === 0 ? esc(sa.name) : ""}</td>
+                              <td class="text-[var(--fg-muted)]">${esc(ef.stat)}</td>
+                              <td class="num font-mono rar-common">${esc(ef.tiers[0] || "—")}</td>
+                              <td class="num font-mono rar-uncommon">${esc(ef.tiers[1] || "—")}</td>
+                              <td class="num font-mono rar-rare">${esc(ef.tiers[2] || "—")}</td>
+                              <td class="num font-mono rar-legendary">${esc(ef.tiers[3] || "—")}</td>
+                            </tr>`
+                          )
+                        )
+                        .join("")}
+                    </tbody>
+                  </table>
+                </div>
+              </div>`
+            : ""
+        }
+
+        ${
+          ent.heroStats && ent.heroStats.length
+            ? `<div class="mb-7">
+                <h2 class="text-[14px] font-semibold mb-2.5">Win-Rate Performance Across Heroes (Top 12 Appearances)</h2>
+                <div class="overflow-x-auto panel">
+                  <table class="min-table">
+                    <thead><tr><th>Hero</th><th class="num">Rank</th><th class="num">Runs</th><th class="num">Overall</th><th class="num">Δ</th><th class="num">Harlequin+</th><th>Augment to Chase</th></tr></thead>
+                    <tbody>
+                      ${ent.heroStats
+                        .map((hs) => {
+                          const h = heroBySlug[hs.heroSlug];
+                          return `
+                          <tr class="clickable" data-detail-hero="${esc(hs.heroSlug)}">
+                            <td><div class="flex items-center gap-2 whitespace-nowrap">${h ? `<img src="${esc(h.portrait)}" alt="" class="w-8 h-4.5 rounded-[3px] object-cover border border-[var(--border)]" />` : ""}<span class="font-medium text-[var(--fg)]">${esc(hs.heroName)}</span></div></td>
+                            <td class="num text-[var(--fg-dim)]">#${hs.rank}</td>
+                            <td class="num text-[var(--fg-dim)]">${hs.runs.toLocaleString()}</td>
+                            <td class="num">${pctHtml(hs.overall)}</td>
+                            <td class="num">${deltaHtml(hs.overallDelta)}</td>
+                            <td class="num">${pctHtml(hs.harlequin)}</td>
+                            <td>${abilityAugLinkHtml(hs.heroSlug, hs.augmentToChase, { imgCls: "w-4.5 h-4.5" })}</td>
+                          </tr>`;
+                        })
+                        .join("")}
+                    </tbody>
+                  </table>
+                </div>
+              </div>`
+            : ""
+        }
+
+        ${
+          pairsWith.length
+            ? `<div class="mb-7">
+                <h2 class="text-[14px] font-semibold mb-2.5">Top Souvenir Pairs Featuring ${esc(ent.name)} (${pairsWith.length})</h2>
+                <div class="overflow-x-auto panel">
+                  <table class="min-table">
+                    <thead><tr><th>Hero</th><th>Partner Souvenir</th><th class="num">Overall</th><th class="num">Harlequin+</th><th class="num">Peak Dmg</th><th class="num">Median Dmg</th></tr></thead>
+                    <tbody>
+                      ${pairsWith
+                        .map(
+                          (pw) => `
+                        <tr class="clickable" data-detail-hero="${esc(pw.hero.slug)}">
+                          <td><div class="flex items-center gap-2 whitespace-nowrap"><img src="${esc(pw.hero.portrait)}" alt="" class="w-8 h-4.5 rounded-[3px] object-cover border border-[var(--border)]" /><span class="font-medium text-[var(--fg)]">${esc(pw.hero.name)}</span></div></td>
+                          <td class="whitespace-nowrap">${souvLinkHtml(pw.partner, { imgCls: "w-5 h-5" })}</td>
+                          <td class="num">${pctHtml(pw.overall)}</td>
+                          <td class="num">${pctHtml(pw.harlequin)}</td>
+                          <td class="num font-mono text-[var(--fg)]">${esc(pw.peakDmg)}</td>
+                          <td class="num font-mono text-[var(--fg-dim)]">${esc(pw.medianDmg)}</td>
+                        </tr>`
+                        )
+                        .join("")}
+                    </tbody>
+                  </table>
+                </div>
+              </div>`
+            : ""
+        }
+
+        <div class="panel p-4 space-y-4">
+          <div>
+            <div class="text-[11px] font-mono uppercase tracking-wider text-[var(--fg-dim)] mb-2">Core Souvenir Pool (${ent.coreHeroes.length} heroes)</div>
+            <div class="flex flex-wrap gap-1.5">${ent.coreHeroes.length ? ent.coreHeroes.map(heroChip).join("") : `<span class="text-[12px] text-[var(--fg-dim)]">None</span>`}</div>
+          </div>
+          ${
+            ent.flexHeroes.length
+              ? `<div class="pt-3 border-t border-[var(--border)]">
+                  <div class="text-[11px] font-mono uppercase tracking-wider text-[var(--fg-dim)] mb-2">Flex Souvenir Pool (${ent.flexHeroes.length} heroes)</div>
+                  <div class="flex flex-wrap gap-1.5">${ent.flexHeroes.map(heroChip).join("")}</div>
+                </div>`
+              : ""
+          }
+        </div>
+      `;
+    } else {
+      // Augment or Souvenir Augment Detail Page
+      const isSaug = type === "saugment";
+      const h = !isSaug && ent.heroSlug ? heroBySlug[ent.heroSlug] : null;
+      const parentSouv = isSaug ? souvenirsMap[ent.targetRelic] : null;
+      const siblings = isSaug
+        ? (parentSouv ? parentSouv.souvenirAugments : []).filter((x) => x.id !== ent.id)
+        : (heroAugmentsBySlug[ent.heroSlug] || []).filter((x) => x.id !== ent.id && x.ability === ent.ability);
+      const otherHeroAugs = !isSaug
+        ? (heroAugmentsBySlug[ent.heroSlug] || []).filter((x) => x.ability !== ent.ability)
+        : [];
+
+      mount.innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-4 pb-5 mb-6 border-b border-[var(--border)]">
+          <div class="flex items-center gap-4">
+            ${ent.icon ? `<img src="${esc(ent.icon)}" alt="" class="w-14 h-14 rounded-full object-cover border border-[var(--border-strong)] shrink-0" />` : ""}
+            <div>
+              <div class="flex flex-wrap items-center gap-2 mb-1">
+                <span class="tag-muted">${isSaug ? "Souvenir Augment" : "Hero Ability Augment"}</span>
+                ${h ? `<button class="inline-flex items-center gap-1.5 tag-muted !text-[var(--fg)] cursor-pointer hover:border-[var(--border-strong)]" data-detail-hero="${esc(h.slug)}"><img src="${esc(h.portrait)}" alt="" class="w-4.5 h-2.5 rounded-[2px] object-cover" />${esc(h.name)}</button>` : ""}
+                ${parentSouv ? souvLinkHtml(parentSouv.name, { imgCls: "w-4.5 h-4.5" }) : `<span class="tag-muted">${esc(ent.ability)}</span>`}
+              </div>
+              <h1 class="text-[22px] font-semibold tracking-tight text-[var(--fg)]">${esc(ent.name)}</h1>
+            </div>
+          </div>
+          <button id="detailBackBtn" class="btn-outline">← Back</button>
+        </div>
+
+        <div class="panel overflow-hidden mb-6">
+          <div class="px-4 py-2.5 bg-[var(--bg-elev)] border-b border-[var(--border)] flex items-center justify-between">
+            <span class="text-[12.5px] font-semibold">Official Rarity Values</span>
+            ${ent.slideStats ? `<span class="tag-pos">Top 5 · ${ent.slideStats.overall}% Overall · H+ ${ent.slideStats.harlequin ?? "—"}% · Picked ${esc(ent.slideStats.picked)}</span>` : `<span class="text-[11px] font-mono text-[var(--fg-dim)]">${esc(ent.id)}</span>`}
+          </div>
+          <div class="overflow-x-auto">
+            <table class="min-table">
+              <thead>
+                <tr>
+                  <th>Modified Stat</th>
+                  <th class="num rar-common">Common</th>
+                  <th class="num rar-uncommon">Uncommon</th>
+                  <th class="num rar-rare">Rare</th>
+                  <th class="num rar-legendary">Legendary</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${(ent.effects || [])
+                  .map(
+                    (ef) => `
+                  <tr>
+                    <td class="font-medium text-[var(--fg)]">${esc(ef.stat)}</td>
+                    <td class="num font-mono rar-common">${esc(ef.tiers[0] || "—")}</td>
+                    <td class="num font-mono rar-uncommon">${esc(ef.tiers[1] || "—")}</td>
+                    <td class="num font-mono rar-rare">${esc(ef.tiers[2] || "—")}</td>
+                    <td class="num font-mono rar-legendary">${esc(ef.tiers[3] || "—")}</td>
+                  </tr>`
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        ${
+          siblings.length
+            ? `<div class="mb-6">
+                <h2 class="text-[14px] font-semibold mb-2.5">Other Augments for ${esc(isSaug ? (parentSouv?.name || "Souvenir") : ent.ability)}</h2>
+                <div class="panel divide-y divide-[var(--border)]">
+                  ${siblings
+                    .map(
+                      (s) => `
+                    <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 hover:bg-[var(--bg-hover)] cursor-pointer transition-colors" data-entity-type="${isSaug ? "saugment" : "augment"}" data-entity-id="${esc(s.id)}">
+                      <div>
+                        <span class="text-[13px] font-medium text-[var(--fg)]">${esc(s.name)}</span>
+                        ${s.slideStats ? `<span class="tag-pos ml-2">${s.slideStats.overall}% WR</span>` : ""}
+                        <div class="text-[11.5px] font-mono text-[var(--fg-muted)] mt-0.5">${esc(s.description)}</div>
+                      </div>
+                      <span class="text-[11px] font-mono text-[var(--fg-dim)]">Details →</span>
+                    </div>`
+                    )
+                    .join("")}
+                </div>
+              </div>`
+            : ""
+        }
+
+        ${
+          otherHeroAugs.length && h
+            ? `<div>
+                <h2 class="text-[14px] font-semibold mb-2.5">All Other ${esc(h.name)} Augments (${otherHeroAugs.length})</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  ${otherHeroAugs
+                    .map(
+                      (oa) => `
+                    <div class="panel p-3 hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] cursor-pointer transition-colors flex items-center gap-2.5" data-entity-type="augment" data-entity-id="${esc(oa.id)}">
+                      ${oa.icon ? `<img src="${esc(oa.icon)}" alt="" class="w-7 h-7 rounded-full object-cover border border-[var(--border-strong)] shrink-0" />` : ""}
+                      <div class="min-w-0">
+                        <div class="text-[12.5px] font-medium text-[var(--fg)] truncate">${esc(oa.name)} <span class="text-[var(--fg-dim)] font-normal">· ${esc(oa.ability)}</span></div>
+                        <div class="text-[11px] font-mono text-[var(--fg-muted)] truncate">${esc(oa.description)}</div>
+                      </div>
+                    </div>`
+                    )
+                    .join("")}
+                </div>
+              </div>`
+            : ""
+        }
+      `;
+    }
+
+    document.getElementById("detailBackBtn")?.addEventListener("click", goBackFromItemDetail);
+    mount.querySelectorAll("[data-detail-hero]").forEach((el) => {
+      el.addEventListener("click", (ev) => {
+        if (ev.target.closest("[data-entity-type]")) return;
+        openHeroDetail(el.dataset.detailHero, "overview");
+      });
     });
   }
 

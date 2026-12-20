@@ -290,9 +290,11 @@
               <p class="text-[12.5px] text-[var(--fg-dim)]">Cross-hero lookup built from all 31 cheat sheets</p>
             </div>
             <div class="seg-group" id="explorerModeToggle">
-              <button class="seg-item active" data-mode="souvenirs">Souvenirs</button>
+              <button class="seg-item active" data-mode="souvenirs">Top Souvenirs</button>
+              <button class="seg-item" data-mode="all-souvenirs">All Souvenirs (184)</button>
               <button class="seg-item" data-mode="pairs">Pairs</button>
-              <button class="seg-item" data-mode="augments">Augments</button>
+              <button class="seg-item" data-mode="augments">Top Augments</button>
+              <button class="seg-item" data-mode="all-augments">All Augments (555)</button>
               <button class="seg-item" data-mode="npcs">NPC Matrix</button>
             </div>
           </div>
@@ -333,9 +335,17 @@
           </div>
           <div id="guidesContent" class="space-y-8"></div>
         </section>
+
+        <!-- TAB 7: SOUVENIR / AUGMENT DETAIL PAGE -->
+        <section id="tab-item-detail" class="tab-panel">
+          <div id="itemDetailMount"></div>
+        </section>
       </main>
     </div>
   </div>
+
+  <!-- FLOATING DOTA 2 TOOLTIP POPOVER -->
+  <div id="hoverPopover" class="fixed z-90 pointer-events-none hidden w-[340px] max-w-[calc(100vw-24px)] rounded-lg bg-[var(--bg-panel)] border border-[var(--border-strong)] shadow-2xl p-3.5 text-[12.5px]"></div>
 
   <!-- FULLSCREEN SLIDE LIGHTBOX -->
   <div id="lightbox" class="fixed inset-0 z-100 bg-black/92 backdrop-blur-sm hidden flex flex-col" role="dialog" aria-modal="true" aria-label="Slide viewer">
